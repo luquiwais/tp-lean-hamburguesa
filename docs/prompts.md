@@ -81,6 +81,12 @@ Registro textual de los prompts usados durante el desarrollo del TP.
 ## Prompt 25
 > si esta la extencion de chrome eh
 
+## Prompt 26
+> dale mandale con auth que ya commitie el paso 1
+
+## Prompt 27
+> se para lo impactante puede ser lo de las imagenes y dsp qsy por ahi podriamos hacer que se muestre como una deconstruccion de la hamburguesa tipo por capas de cada ingrediente o algo asi y que cuando la customizas que se actualize esa visualizacion, se me ocurre
+
 ## Decisiones tomadas por cuestionario
 - Auth: navegar como invitado, login al confirmar el pedido.
 - Tokens: access token en memoria + refresh token en cookie httpOnly con rotación.

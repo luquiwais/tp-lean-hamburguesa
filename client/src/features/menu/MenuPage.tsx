@@ -3,6 +3,7 @@ import { Link, Outlet } from 'react-router';
 import { Hamburger } from 'lucide-react';
 import type { MenuResponse } from '@burger/shared';
 import { Button } from '@/components/ui/button';
+import { UserMenu } from '@/features/auth/UserMenu';
 import { CartBar } from '@/features/cart/CartBar';
 import { useCartSummary } from '@/features/cart/useCartSummary';
 import { CategoryNav } from './CategoryNav';
@@ -36,13 +37,14 @@ export function MenuPage() {
   return (
     <div className="min-h-dvh pb-24 md:pb-12">
       <header className="border-b border-line bg-white">
-        <div className="mx-auto flex h-14 max-w-6xl items-center px-4 sm:px-6">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link to="/" className="flex items-center gap-2 font-display text-lg font-bold">
             <span className="grid size-8 place-items-center rounded-full bg-brand-600 text-white">
               <Hamburger className="size-4" aria-hidden />
             </span>
             Hamburguesería
           </Link>
+          <UserMenu />
         </div>
       </header>
       {content}

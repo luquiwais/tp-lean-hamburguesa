@@ -128,6 +128,15 @@ Schemas Zod (producto, payload del pedido, auth) y tipos inferidos, usados por l
 8. [HECHO, back] Tests y pulido: 103 tests con Vitest (`npm test`). En shared: precios, totales, pagos, slugs y transiciones. En server: tests de la API con Supertest sobre la app real, con los repositories reemplazados por una base en memoria (`server/test/fakeDb.ts`), así que no tocan Supabase y corren en CI. Cubren auth (rotación, reuso, tokens adulterados, rate limit), catálogo y errores (sin filtrar internos, fallback de caché, CORS), pedidos (precio del server, `user_id` del JWT, tarjeta, cupones, mínimo) y admin (403, transiciones, imágenes). CI en GitHub Actions y README con setup y decisiones. Estados vacíos, skeletons y accesibilidad quedan del lado del front (José).
 9. Deploy: front en Vercel, back en Render free.
 
+## Front (lo retomamos el 30/11, José sin tiempo)
+
+1. [HECHO] Migración a la API real (ver Fase 4).
+2. [HECHO] Auth: access token **solo en memoria** (`features/auth/session.ts`) y refresh en la cookie httpOnly; refresh al arrancar, un solo refresh en vuelo (y Web Locks entre pestañas, porque el back revoca la sesión si se reusa un refresh token), 401 → refresh y un reintento (`lib/api.ts`). Modal `/ingresar` con login y registro (`?modo=registro`, `?volver=` solo con rutas internas), menú de cuenta en el header, guardas `RequireAuth` (con `role`) y logout que borra el caché privado. Tests en `client/src/features/auth/session.test.ts`.
+3. Checkout: delivery/retiro, dirección, efectivo o tarjeta simulada, cotización en vivo, cupón.
+4. Post-compra: confirmación, seguimiento con polling, mis pedidos, cancelar.
+5. Admin: dashboard, pedidos (kanban), configuración, CRUD de catálogo, imágenes.
+6. Pasada visual "impactante": fotos de productos y **hamburguesa deconstruida por capas** en el personalizador (cada ingrediente es una capa ilustrada que entra o sale animada al tocar un modificador). Después, estados vacíos, accesibilidad y deploy.
+
 ## Notas de la Fase 4 (para quien haga el back)
 
 - **Contrato del catálogo (DECIDIDO: el del back)**: `GET /api/menu` (store + categorías + productos resumidos) y `GET /api/products/:slug` (detalle con grupos y modificadores). Schemas en `shared/src/schemas/catalog.ts`, referencia en `docs/api.md`, guía de migración del front en `docs/notas-jose.md`. El front ya migró a estos endpoints (30/11) y el contrato temporal de los mocks se borró.

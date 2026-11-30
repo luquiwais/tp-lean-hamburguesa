@@ -24,6 +24,7 @@ import { ProductImage } from '@/components/ProductImage';
 import { QuantityStepper } from '@/components/QuantityStepper';
 import { ApiError } from '@/lib/api';
 import { formatARS } from '@/lib/format';
+import { RESPONSIVE_DIALOG } from '@/lib/overlay';
 import { useCloseOverlay } from '@/lib/useCloseOverlay';
 import { useProduct } from '@/features/menu/queries';
 import { useCart, type CartItem } from '@/features/cart/store';
@@ -69,7 +70,7 @@ function CustomizerFallback({ onClose, onRetry }: { onClose: () => void; onRetry
       <DialogContent
         showCloseButton={false}
         aria-busy={!onRetry || undefined}
-        className={cn(DIALOG_CLASS, 'max-sm:min-h-[60dvh] sm:min-h-[70dvh]')}
+        className={cn(RESPONSIVE_DIALOG, 'max-sm:min-h-[60dvh] sm:min-h-[70dvh]')}
       >
         {onRetry ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
@@ -103,10 +104,6 @@ function CustomizerFallback({ onClose, onRetry }: { onClose: () => void; onRetry
     </Dialog>
   );
 }
-
-// Mobile: bottom sheet. sm+: modal centrado.
-const DIALOG_CLASS =
-  'flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-0 p-0 max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-t-2xl max-sm:rounded-b-none max-sm:data-[state=open]:slide-in-from-bottom sm:max-h-[88dvh] sm:rounded-2xl';
 
 type CustomizerProps = { product: ProductDetail; editing?: CartItem; onClose: () => void };
 
@@ -151,7 +148,7 @@ function Customizer({ product, editing, onClose }: CustomizerProps) {
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent showCloseButton={false} className={DIALOG_CLASS}>
+      <DialogContent showCloseButton={false} className={RESPONSIVE_DIALOG}>
         <div className="min-h-0 flex-1 overflow-y-auto motion-safe:scroll-smooth">
           <div className="relative aspect-[16/10] bg-bone">
             <ProductImage src={product.imageUrl} alt={product.name} eager />
