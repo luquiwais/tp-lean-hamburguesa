@@ -132,10 +132,16 @@ Schemas Zod (producto, payload del pedido, auth) y tipos inferidos, usados por l
 
 1. [HECHO] Migración a la API real (ver Fase 4).
 2. [HECHO] Auth: access token **solo en memoria** (`features/auth/session.ts`) y refresh en la cookie httpOnly; refresh al arrancar, un solo refresh en vuelo (y Web Locks entre pestañas, porque el back revoca la sesión si se reusa un refresh token), 401 → refresh y un reintento (`lib/api.ts`). Modal `/ingresar` con login y registro (`?modo=registro`, `?volver=` solo con rutas internas), menú de cuenta en el header, guardas `RequireAuth` (con `role`) y logout que borra el caché privado. Tests en `client/src/features/auth/session.test.ts`.
-3. Checkout: delivery/retiro, dirección, efectivo o tarjeta simulada, cotización en vivo, cupón.
-4. Post-compra: confirmación, seguimiento con polling, mis pedidos, cancelar.
+3. [HECHO] Checkout (`/checkout`, con `RequireAuth`): delivery o retiro, dirección, datos de contacto (precargados de la cuenta), pago **simulado** (no hay pasarela ni Mercado Pago: el pedido se crea de verdad en la DB y lo ven la cocina y el dashboard del admin). Tarjeta con preview en vivo que se da vuelta en el CVV, validación con los helpers de `@burger/shared` (Luhn, marca, vencimiento, CVV de 3 o 4) y botón "Usar tarjeta de prueba"; la terminada en 0002 da el rechazo 402. Efectivo con "¿con cuánto pagás?", montos rápidos y vuelto. Resumen con totales del `/orders/quote` del server (stale-while-revalidate), cupón, barra de envío gratis, avisos de mínimo y de local cerrado. Los datos de la tarjeta solo viven en el estado del componente. Confirmación en `/pedidos/:id`. Probado de punta a punta en Chrome (pedido #6 con cupón BIENVENIDA10). Tests en `client/src/features/checkout/*.test.ts`. Además, los mensajes de error del back ahora tienen tildes.
+4. Post-compra: seguimiento con línea de tiempo y polling cada 10 s en `/pedidos/:id` (la página ya existe con el detalle), "Mis pedidos" (link en el menú de la cuenta), cancelar en `pending`/`confirmed`.
 5. Admin: dashboard, pedidos (kanban), configuración, CRUD de catálogo, imágenes.
-6. Pasada visual "impactante": fotos de productos y **hamburguesa deconstruida por capas** en el personalizador (cada ingrediente es una capa ilustrada que entra o sale animada al tocar un modificador). Después, estados vacíos, accesibilidad y deploy.
+6. Pasada visual "impactante" (propuesta, a confirmar):
+   - **Todo ilustrado, sin fotos**: SVG de línea fina coherentes con D1. La card muestra el producto armado; al abrirlo en el personalizador "explota".
+   - **Hamburguesas deconstruidas por capas**: cada ingrediente es una capa que entra o sale animada al tocar un modificador (cheddar extra x2 suma dos fetas, sin pepinos la saca).
+   - **Otros productos**: también explotan al abrirse y muestran sus ingredientes (la bebida pierde la tapa y salpica, las papas saltan del cucurucho).
+   - Si el admin sube una foto, la card la muestra; el personalizador siempre usa la ilustración.
+   - Respetar `prefers-reduced-motion`. Después: estados vacíos, accesibilidad y deploy.
+7. Pendientes chicos: code splitting (el bundle pasa los 500 kB: cargar el admin con lazy).
 
 ## Notas de la Fase 4 (para quien haga el back)
 

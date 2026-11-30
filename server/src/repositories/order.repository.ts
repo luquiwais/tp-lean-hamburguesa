@@ -190,7 +190,7 @@ export const orderRepository = {
     if (error) {
       // El cupon se agoto/vencio entre la cotizacion y la confirmacion
       if (error.message.includes('COUPON_UNAVAILABLE')) {
-        throw conflict('El cupon ya no esta disponible. Sacalo y volve a confirmar.');
+        throw conflict('El cupón ya no está disponible. Sacalo y volvé a confirmar.');
       }
       throw error;
     }

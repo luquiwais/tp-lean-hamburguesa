@@ -46,7 +46,7 @@ export const authController = {
 
   refresh: (async (req, res) => {
     const token = readRefreshCookie(req.cookies);
-    if (!token) throw unauthorized('Sesion invalida o vencida');
+    if (!token) throw unauthorized('Sesión inválida o vencida');
     try {
       sendAuth(res, await authService.refresh(token, req.log));
     } catch (err) {

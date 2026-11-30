@@ -87,6 +87,21 @@ Registro textual de los prompts usados durante el desarrollo del TP.
 ## Prompt 27
 > se para lo impactante puede ser lo de las imagenes y dsp qsy por ahi podriamos hacer que se muestre como una deconstruccion de la hamburguesa tipo por capas de cada ingrediente o algo asi y que cuando la customizas que se actualize esa visualizacion, se me ocurre
 
+## Prompt 28
+> dale perfecto vamos con el checkout, y para los productos que no son hamburguesas puede ser que primero este tipo la imagen de placeholder y cuando lo abris tipo para tener mas info que tipo "explote" y ponele si es una bebida que literal se le salga la tapa y salga el liquido y ahi tipo te indica los ingredientes, ademas, si lo vamos a encarar de esta forma habria que buscar una forma de que las imagenes tanto para las hamburguesas como para los otros productos sean coherentes con las ilustraciones, o que sean solo las ilustraciones no se
+
+## Prompt 29
+> onda en el checkout ig todos pagos simulados, tipo que funcionen para el flujo de admin y el sashboard obvio pero no vamos a integrar la pasarela de mp
+
+## Prompt 30
+> proba con claude in chrome si anda tambien eh, yo lo voy a ver igual
+
+## Prompt 31
+> y termina con esto asi ya commiteo y despues seguimos con lo que falta, dejalo todo anotado
+
+## Prompt 32
+> la movi yo, pero nos falto algo del checkout?
+
 ## Decisiones tomadas por cuestionario
 - Auth: navegar como invitado, login al confirmar el pedido.
 - Tokens: access token en memoria + refresh token en cookie httpOnly con rotación.

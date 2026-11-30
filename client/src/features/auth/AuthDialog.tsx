@@ -1,10 +1,11 @@
-import { useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { Check, Eye, EyeOff, Hamburger, Loader2, X } from 'lucide-react';
 import { Tabs } from 'radix-ui';
 import { cn } from 'cn';
 import { loginSchema, registerSchema } from '@burger/shared';
 import { Button } from '@/components/ui/button';
+import { InputField } from '@/components/InputField';
 import {
   Dialog,
   DialogClose,
@@ -375,48 +376,4 @@ function serverErrors(mode: Mode, err: unknown): Errors {
     default:
       return { form: 'Algo falló de nuestro lado. Probá de nuevo en un momento.' };
   }
-}
-
-type InputFieldProps = InputHTMLAttributes<HTMLInputElement> & {
-  id: string;
-  label: string;
-  error?: string;
-  hint?: ReactNode;
-  /** Botón dentro del input, a la derecha (ej. mostrar contraseña). */
-  trailing?: ReactNode;
-};
-
-function InputField({ id, label, error, hint, trailing, className, ...input }: InputFieldProps) {
-  const describedBy = [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(' ');
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-semibold">
-        {label}
-      </label>
-      <div className="relative">
-        <input
-          id={id}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy || undefined}
-          className={cn(
-            'h-12 w-full rounded-xl border border-line bg-white px-4 text-base transition-shadow outline-none placeholder:text-ink-muted/60 focus-visible:border-brand-600 focus-visible:ring-4 focus-visible:ring-brand-600/15 aria-invalid:border-accent-600 aria-invalid:focus-visible:ring-accent-600/15',
-            trailing && 'pr-12',
-            className,
-          )}
-          {...input}
-        />
-        {trailing && <div className="absolute inset-y-0 right-1 flex items-center">{trailing}</div>}
-      </div>
-      {error && (
-        <p id={`${id}-error`} className="text-sm font-medium text-accent-700">
-          {error}
-        </p>
-      )}
-      {hint && (
-        <div id={`${id}-hint`} className="text-sm text-ink-muted">
-          {hint}
-        </div>
-      )}
-    </div>
-  );
 }

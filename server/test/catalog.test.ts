@@ -32,7 +32,7 @@ describe('GET /api/menu', () => {
     const res = await api().get('/api/menu');
 
     expect(res.status).toBe(500);
-    expect(res.body.error).toEqual({ code: 'INTERNAL', message: 'Ocurrio un error inesperado' });
+    expect(res.body.error).toEqual({ code: 'INTERNAL', message: 'Ocurrió un error inesperado' });
     expect(res.body.traceId).toEqual(expect.any(String));
     const raw = JSON.stringify(res.body);
     expect(raw).not.toContain('ECONNREFUSED');
@@ -85,7 +85,7 @@ describe('errores generales', () => {
       .set('Content-Type', 'application/json')
       .send('{"fulfillment": ');
     expect(res.status).toBe(400);
-    expect(res.body.error.message).toBe('JSON invalido');
+    expect(res.body.error.message).toBe('JSON inválido');
   });
 
   it('cada respuesta lleva un x-trace-id y helmet saca x-powered-by', async () => {

@@ -195,7 +195,7 @@ describe('POST /api/admin/products/:id/image', () => {
     const fake = Buffer.from('esto es texto plano con extension .png');
     const res = await upload(admin.auth, fake, 'falso.png', 'image/png');
     expect(res.status).toBe(400);
-    expect(res.body.error.message).toMatch(/no es una imagen valida/);
+    expect(res.body.error.message).toMatch(/no es una imagen válida/);
     expect(db.uploads).toHaveLength(0);
   });
 

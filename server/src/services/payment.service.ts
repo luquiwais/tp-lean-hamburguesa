@@ -31,18 +31,18 @@ export const paymentService = {
     }
 
     const digits = onlyDigits(payment.cardNumber);
-    if (!luhnCheck(digits)) throw badRequest('El numero de tarjeta no es valido');
+    if (!luhnCheck(digits)) throw badRequest('El número de tarjeta no es válido');
 
     const brand = detectCardBrand(digits);
     if (payment.cvv.length !== cvvLength(brand)) {
-      throw badRequest('El codigo de seguridad no es valido');
+      throw badRequest('El código de seguridad no es válido');
     }
     if (!isExpiryValid(payment.expMonth, payment.expYear)) {
-      throw badRequest('La tarjeta esta vencida');
+      throw badRequest('La tarjeta está vencida');
     }
 
     if (isDeclinedTestCard(digits)) {
-      throw new AppError(402, 'PAYMENT_DECLINED', 'El pago fue rechazado. Proba con otra tarjeta.');
+      throw new AppError(402, 'PAYMENT_DECLINED', 'El pago fue rechazado. Probá con otra tarjeta.');
     }
 
     return { method: 'card', brand, last4: digits.slice(-4), cashAmount: null };

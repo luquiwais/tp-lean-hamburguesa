@@ -21,7 +21,7 @@ import { useCartSummary } from './useCartSummary';
 // Ruta /carrito: drawer a la derecha en desktop, pantalla completa en mobile.
 export function CartSheet() {
   const close = useCloseOverlay();
-  const { lines, count, subtotal, hasInvalid } = useCartSummary();
+  const { lines, count, subtotal, hasInvalid, ready } = useCartSummary();
   const store = useMenu().data?.store;
   const missing = store ? store.minOrderDelivery - subtotal : 0;
 
@@ -75,10 +75,18 @@ export function CartSheet() {
                   Revisá los productos marcados antes de seguir.
                 </p>
               )}
-              <Button size="lg" disabled className="h-12 rounded-full text-base">
-                Ir a pagar
-              </Button>
-              <p className="text-center text-xs text-ink-muted">El checkout llega en la Fase 5.</p>
+              {hasInvalid || !ready ? (
+                <Button size="lg" disabled className="h-12 rounded-full text-base">
+                  Ir a pagar
+                </Button>
+              ) : (
+                // Si es invitado, RequireAuth lo manda al login y vuelve al checkout.
+                <Button asChild size="lg" className="h-12 rounded-full text-base">
+                  <Link to="/checkout" replace>
+                    Ir a pagar · {formatARS(subtotal)}
+                  </Link>
+                </Button>
+              )}
             </SheetFooter>
           </>
         )}

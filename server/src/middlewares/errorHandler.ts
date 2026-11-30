@@ -22,7 +22,7 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   // Subida de archivos (multer): tamanio, cantidad de archivos, campos raros
   if (err?.name === 'MulterError') {
     const message =
-      err.code === 'LIMIT_FILE_SIZE' ? 'La imagen supera los 2 MB' : 'Archivo invalido';
+      err.code === 'LIMIT_FILE_SIZE' ? 'La imagen supera los 2 MB' : 'Archivo inválido';
     res.status(400).json({ error: { code: 'BAD_REQUEST', message }, traceId: req.traceId });
     return;
   }
@@ -30,7 +30,7 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   // JSON mal formado en el body
   if (err?.type === 'entity.parse.failed') {
     res.status(400).json({
-      error: { code: 'BAD_REQUEST', message: 'JSON invalido' },
+      error: { code: 'BAD_REQUEST', message: 'JSON inválido' },
       traceId: req.traceId,
     });
     return;
@@ -38,7 +38,7 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
 
   req.log.error('unhandled_error', { err });
   res.status(500).json({
-    error: { code: 'INTERNAL', message: 'Ocurrio un error inesperado' },
+    error: { code: 'INTERNAL', message: 'Ocurrió un error inesperado' },
     traceId: req.traceId,
   });
 };

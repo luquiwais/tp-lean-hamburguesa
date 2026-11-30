@@ -13,13 +13,13 @@ export class AppError extends Error {
   }
 }
 
-export const badRequest = (message = 'Solicitud invalida', details?: unknown) =>
+export const badRequest = (message = 'Solicitud inválida', details?: unknown) =>
   new AppError(400, 'BAD_REQUEST', message, details);
 
 export const unauthorized = (message = 'No autenticado') =>
   new AppError(401, 'UNAUTHORIZED', message);
 
-export const forbidden = (message = 'No tenes permiso para esta accion') =>
+export const forbidden = (message = 'No tenés permiso para esta acción') =>
   new AppError(403, 'FORBIDDEN', message);
 
 export const notFound = (message = 'Recurso no encontrado') =>

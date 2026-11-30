@@ -58,7 +58,7 @@ describe('POST /api/orders/quote (publico)', () => {
     expect(vencido.body).toMatchObject({
       discount: 0,
       coupon: null,
-      couponError: 'El cupon vencio',
+      couponError: 'El cupón venció',
     });
 
     const minimo = await quote({
@@ -66,7 +66,7 @@ describe('POST /api/orders/quote (publico)', () => {
       items: [clasicaCompleta(1)],
       couponCode: 'BIENVENIDA10',
     });
-    expect(minimo.body.couponError).toMatch(/compra minima/);
+    expect(minimo.body.couponError).toMatch(/compra mínima/);
   });
 
   it.each([
@@ -104,9 +104,9 @@ describe('POST /api/orders/quote (publico)', () => {
     [
       'producto inexistente',
       { productId: '99999999-0000-4000-8000-000000000000', quantity: 1 },
-      /ya no esta disponible/,
+      /ya no está disponible/,
     ],
-    ['producto de una categoria inactiva', { productId: IDS.oculta, quantity: 1 }, /ya no esta/],
+    ['producto de una categoria inactiva', { productId: IDS.oculta, quantity: 1 }, /ya no está/],
   ])('400 si %s', async (_case, item, message) => {
     const res = await quote({ fulfillment: 'pickup', items: [item] });
     expect(res.status).toBe(400);
@@ -296,6 +296,6 @@ describe('consulta y cancelacion de pedidos', () => {
     db.orders.get(id)!.status = 'preparing';
     const res = await api().post(`/api/orders/${id}/cancel`).set('Authorization', ana.auth);
     expect(res.status).toBe(409);
-    expect(res.body.error.message).toMatch(/preparacion/);
+    expect(res.body.error.message).toMatch(/preparación/);
   });
 });

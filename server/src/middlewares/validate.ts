@@ -20,7 +20,7 @@ export function validate(schemas: Schemas): RequestHandler {
       if (!schema) continue;
       const result = schema.safeParse(req[key]);
       if (!result.success) {
-        return next(badRequest('Datos invalidos', z.flattenError(result.error).fieldErrors));
+        return next(badRequest('Datos inválidos', z.flattenError(result.error).fieldErrors));
       }
       valid[key] = result.data;
     }

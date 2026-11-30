@@ -215,7 +215,7 @@ export const adminCatalogRepository = {
       .select('id');
     if (error) {
       // 23514 = check_violation (min_select <= max_select)
-      if (error.code === '23514') throw conflict('El minimo no puede superar al maximo');
+      if (error.code === '23514') throw conflict('El mínimo no puede superar al máximo');
       rethrow(error, 'un grupo');
     }
     return data.length > 0;
@@ -267,7 +267,7 @@ export const adminCatalogRepository = {
       .select(SETTINGS_FIELDS)
       .single();
     if (error) {
-      if (error.code === '23514') throw conflict('El tiempo minimo no puede superar al maximo');
+      if (error.code === '23514') throw conflict('El tiempo mínimo no puede superar al máximo');
       throw error;
     }
     return data;

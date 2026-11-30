@@ -4,7 +4,7 @@ import { AppError } from '../lib/errors';
 // Respuesta 429 con el mismo formato de error que el resto de la API.
 const handler: Options['handler'] = (_req, _res, next) => {
   next(
-    new AppError(429, 'TOO_MANY_REQUESTS', 'Demasiados intentos. Proba de nuevo en unos minutos.'),
+    new AppError(429, 'TOO_MANY_REQUESTS', 'Demasiados intentos. Probá de nuevo en unos minutos.'),
   );
 };
 

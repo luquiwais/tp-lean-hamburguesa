@@ -17,7 +17,7 @@ export interface AuthResult {
   refreshExpiresAt: Date;
 }
 
-const SESSION_INVALID = 'Sesion invalida o vencida';
+const SESSION_INVALID = 'Sesión inválida o vencida';
 
 const toAuthUser = (u: UserRow): AuthUser => ({
   id: u.id,
@@ -74,7 +74,7 @@ export const authService = {
     // Siempre se corre bcrypt (con hash falso si no existe) y el mensaje es
     // el mismo en ambos casos: no se revela si el email esta registrado.
     const ok = await verifyPassword(input.password, user?.password_hash ?? null);
-    if (!user || !ok) throw unauthorized('Email o contrasena incorrectos');
+    if (!user || !ok) throw unauthorized('Email o contraseña incorrectos');
 
     const { password_hash: _hash, ...publicUser } = user;
     return issueTokens(publicUser);

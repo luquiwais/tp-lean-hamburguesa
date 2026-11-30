@@ -7,7 +7,7 @@ import { verifyAccessToken } from '../lib/jwt';
 // La identidad (req.user) sale SIEMPRE del JWT verificado, nunca del body.
 export const authenticate: RequestHandler = (req, _res, next) => {
   const match = req.header('authorization')?.match(/^Bearer ([A-Za-z0-9._-]{20,2048})$/);
-  if (!match?.[1]) return next(unauthorized('Necesitas iniciar sesion'));
+  if (!match?.[1]) return next(unauthorized('Necesitás iniciar sesión'));
 
   const payload = verifyAccessToken(match[1]);
   req.user = { id: payload.sub, role: payload.role };
@@ -18,7 +18,7 @@ export const authenticate: RequestHandler = (req, _res, next) => {
 // authorize: usar despues de authenticate. 403 si el rol no esta permitido.
 export function authorize(...roles: Role[]): RequestHandler {
   return (req, _res, next) => {
-    if (!req.user) return next(unauthorized('Necesitas iniciar sesion'));
+    if (!req.user) return next(unauthorized('Necesitás iniciar sesión'));
     if (!roles.includes(req.user.role)) return next(forbidden());
     next();
   };

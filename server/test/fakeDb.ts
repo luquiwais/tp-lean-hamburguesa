@@ -569,7 +569,7 @@ export const fakeAdminCatalogRepository = new Proxy(
     async updateSettings(fields: Partial<SettingsRow>) {
       const next = { ...db.settings, ...fields };
       if (next.eta_min > next.eta_max) {
-        throw conflict('El tiempo minimo no puede superar al maximo');
+        throw conflict('El tiempo mínimo no puede superar al máximo');
       }
       db.settings = next;
       return { ...next };

@@ -34,6 +34,6 @@ export function verifyAccessToken(token: string): AccessTokenPayload {
     const role = roleSchema.parse(decoded.role);
     return { sub: decoded.sub, role };
   } catch {
-    throw unauthorized('Sesion invalida o vencida');
+    throw unauthorized('Sesión inválida o vencida');
   }
 }

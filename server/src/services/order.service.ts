@@ -46,13 +46,13 @@ interface PricedQuote {
 }
 
 function couponProblem(row: CouponRow | null, subtotal: number): string | null {
-  if (!row || !row.is_active) return 'El cupon no existe';
-  if (row.expires_at && new Date(row.expires_at).getTime() <= Date.now()) return 'El cupon vencio';
+  if (!row || !row.is_active) return 'El cupón no existe';
+  if (row.expires_at && new Date(row.expires_at).getTime() <= Date.now()) return 'El cupón venció';
   if (row.max_uses !== null && row.used_count >= row.max_uses) {
-    return 'El cupon ya no tiene usos disponibles';
+    return 'El cupón ya no tiene usos disponibles';
   }
   if (subtotal < row.min_total) {
-    return `El cupon requiere una compra minima de ${formatARS(row.min_total)}`;
+    return `El cupón requiere una compra mínima de ${formatARS(row.min_total)}`;
   }
   return null;
 }
@@ -73,10 +73,10 @@ async function priceOrder(input: QuoteRequest): Promise<PricedQuote> {
   const items: CreateOrderItemPayload[] = input.items.map((item, index) => {
     const product = products.get(item.productId);
     if (!product) {
-      throw badRequest('Un producto del carrito ya no esta disponible', { itemIndex: index });
+      throw badRequest('Un producto del carrito ya no está disponible', { itemIndex: index });
     }
     if (!product.isAvailable) {
-      throw badRequest(`${product.name} esta agotado`, { itemIndex: index });
+      throw badRequest(`${product.name} está agotado`, { itemIndex: index });
     }
 
     // Mismas reglas que el personalizador del front (shared/pricing.ts)
@@ -239,11 +239,11 @@ export const orderService = {
   async create(input: CreateOrderInput, actor: Actor, log: Logger): Promise<OrderDetail> {
     const { quote, items, coupon } = await priceOrder(input);
 
-    if (!quote.storeOpen) throw conflict('El local esta cerrado en este momento');
+    if (!quote.storeOpen) throw conflict('El local está cerrado en este momento');
     if (input.couponCode && quote.couponError) throw badRequest(quote.couponError);
     if (quote.missingForMinimum > 0) {
       throw badRequest(
-        `Te faltan ${formatARS(quote.missingForMinimum)} para el minimo de delivery`,
+        `Te faltan ${formatARS(quote.missingForMinimum)} para el mínimo de delivery`,
       );
     }
 
@@ -336,7 +336,7 @@ export const orderService = {
         delivered: 'El pedido ya fue entregado',
       };
       throw conflict(
-        reason[row.status] ?? 'El pedido ya esta en preparacion y no se puede cancelar',
+        reason[row.status] ?? 'El pedido ya está en preparación y no se puede cancelar',
       );
     }
     await applyTransition(row, 'cancelled', actor.id, 'Cancelado por el cliente');
@@ -372,5 +372,5 @@ async function applyTransition(
     changedBy,
     note,
   });
-  if (!applied) throw conflict('El pedido cambio de estado mientras tanto. Actualiza y reintenta.');
+  if (!applied) throw conflict('El pedido cambió de estado mientras tanto. Actualizá y reintentá.');
 }

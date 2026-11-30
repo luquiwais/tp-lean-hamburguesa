@@ -99,7 +99,7 @@ function pick<T extends object>(entries: [string, unknown][]): Partial<T> {
 
 function slugOrFail(name: string, slug?: string): string {
   const value = slug ?? slugify(name);
-  if (!value) throw badRequest('No se pudo generar un slug: indica uno');
+  if (!value) throw badRequest('No se pudo generar un slug: indicá uno');
   return value;
 }
 
@@ -142,7 +142,7 @@ export const adminCatalogService = {
         ['is_active', input.isActive],
       ]),
     );
-    if (!row) throw notFound('Categoria no encontrada');
+    if (!row) throw notFound('Categoría no encontrada');
     invalidate();
     return toCategory(row);
   },
@@ -221,7 +221,7 @@ export const adminCatalogService = {
         .toBuffer();
     } catch (err) {
       log.warn('image_rejected', { err, product_id: id });
-      throw badRequest('El archivo no es una imagen valida (JPG, PNG o WebP)');
+      throw badRequest('El archivo no es una imagen válida (JPG, PNG o WebP)');
     }
 
     const url = await storageRepository.upload(`${id}/${Date.now()}.webp`, webp, 'image/webp');
@@ -298,7 +298,7 @@ export const adminCatalogService = {
         ['sort_order', input.sortOrder],
       ]),
     );
-    if (!row) throw notFound('Opcion no encontrada');
+    if (!row) throw notFound('Opción no encontrada');
     invalidate();
     return toModifier(row);
   },
