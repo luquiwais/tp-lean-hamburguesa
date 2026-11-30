@@ -1,19 +1,37 @@
 import { useMemo } from 'react';
-import { unitPrice, validateSelections } from '@burger/shared';
-import { useProducts } from '@/features/menu/queries';
+import { useQueries } from '@tanstack/react-query';
+import { unitPrice, validateSelections, type ProductDetail } from '@burger/shared';
+import { ApiError } from '@/lib/api';
+import { productQuery } from '@/features/menu/queries';
 import { useCart } from './store';
 
-// Cruza el carrito (ids) con el catálogo vigente: nombre, resumen de la
-// personalización, precio y si la línea sigue siendo válida (producto o
-// modificador agotado o eliminado => hay que editarla o sacarla).
+// Cruza el carrito (ids) con el detalle vigente de cada producto: nombre,
+// resumen de la personalización, precio y si la línea sigue siendo válida
+// (producto o modificador agotado o dado de baja => hay que editarla o sacarla).
+// Comparte caché con el personalizador (queryKey ['product', slug]): lo que se
+// acaba de agregar no vuelve a pedirse.
 export function useCartSummary() {
   const items = useCart((s) => s.items);
-  const { data: products } = useProducts();
+  const slugs = useMemo(() => [...new Set(items.map((i) => i.productSlug))], [items]);
+
+  const details = useQueries({
+    queries: slugs.map(productQuery),
+    combine: (results) => ({
+      bySlug: new Map(
+        results.flatMap((r, i) => (r.data ? [[slugs[i], r.data] as const] : [])),
+      ) as Map<string, ProductDetail>,
+      // Un 404 = producto dado de baja: cuenta como resuelto (línea inválida).
+      ready: results.every(
+        (r) => r.isSuccess || (r.error instanceof ApiError && r.error.status === 404),
+      ),
+    }),
+  });
 
   return useMemo(() => {
-    const byId = new Map(products?.map((p) => [p.id, p]));
     const lines = items.map((item) => {
-      const product = byId.get(item.productId);
+      const found = details.bySlug.get(item.productSlug);
+      // Si el slug ahora apunta a otro producto, la línea vieja ya no vale.
+      const product = found?.id === item.productId ? found : undefined;
       if (!product) return { item, product, summary: '', total: 0, valid: false };
 
       const modifiers = new Map(
@@ -39,10 +57,10 @@ export function useCartSummary() {
 
     return {
       lines,
-      ready: products !== undefined,
+      ready: details.ready,
       count: items.reduce((n, i) => n + i.quantity, 0),
       subtotal: lines.reduce((sum, l) => sum + (l.valid ? l.total : 0), 0),
-      hasInvalid: lines.some((l) => !l.valid),
+      hasInvalid: details.ready && lines.some((l) => !l.valid),
     };
-  }, [items, products]);
+  }, [items, details]);
 }

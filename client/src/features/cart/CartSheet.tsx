@@ -14,7 +14,7 @@ import { ProductImage } from '@/components/ProductImage';
 import { QuantityStepper } from '@/components/QuantityStepper';
 import { formatARS } from '@/lib/format';
 import { useCloseOverlay } from '@/lib/useCloseOverlay';
-import { useStoreSettings } from '@/features/menu/queries';
+import { useMenu } from '@/features/menu/queries';
 import { useCart } from './store';
 import { useCartSummary } from './useCartSummary';
 
@@ -22,7 +22,7 @@ import { useCartSummary } from './useCartSummary';
 export function CartSheet() {
   const close = useCloseOverlay();
   const { lines, count, subtotal, hasInvalid } = useCartSummary();
-  const { data: store } = useStoreSettings();
+  const store = useMenu().data?.store;
   const missing = store ? store.minOrderDelivery - subtotal : 0;
 
   return (

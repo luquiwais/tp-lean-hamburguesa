@@ -1,15 +1,16 @@
 import { Link } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { cn } from 'cn';
-import { defaultSelections } from '@burger/shared';
-import type { Product } from '@/lib/catalogContract';
+import type { ProductSummary } from '@burger/shared';
 import { BadgePill } from '@/components/BadgePill';
 import { ProductImage } from '@/components/ProductImage';
 import { formatARS } from '@/lib/format';
 import { useCart } from '@/features/cart/store';
+import { prefetchProduct } from './queries';
 
 type Props = {
-  product: Product;
+  product: ProductSummary;
   /** Siempre foto arriba (carrusel "Más pedidos"). */
   stacked?: boolean;
 };
@@ -19,10 +20,17 @@ type Props = {
 // solo si el producto no tiene grupos obligatorios.
 export function ProductCard({ product, stacked = false }: Props) {
   const add = useCart((s) => s.add);
-  const quickAdd = product.isAvailable && product.modifierGroups.every((g) => g.minSelect === 0);
+  const queryClient = useQueryClient();
+  // hasRequiredModifiers lo calcula el back. En el seed, los productos sin
+  // grupos obligatorios tampoco tienen opciones marcadas por defecto, así que
+  // el agregado rápido va sin selecciones.
+  const quickAdd = product.isAvailable && !product.hasRequiredModifiers;
+  const prefetch = () => prefetchProduct(queryClient, product.slug);
 
   return (
     <article
+      onPointerEnter={prefetch}
+      onFocus={prefetch}
       className={cn(
         'group relative flex h-full gap-4 rounded-card border border-line bg-white p-3 transition-shadow hover:shadow-md has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-brand-600',
         stacked ? 'flex-col' : 'md:flex-col',
@@ -72,8 +80,9 @@ export function ProductCard({ product, stacked = false }: Props) {
             onClick={() =>
               add({
                 productId: product.id,
+                productSlug: product.slug,
                 quantity: 1,
-                selections: defaultSelections(product),
+                selections: [],
                 notes: '',
               })
             }

@@ -3,12 +3,14 @@ import { persist } from 'zustand/middleware';
 import { MAX_ITEM_QUANTITY, type Selection } from '@burger/shared';
 
 // El carrito guarda solo ids y cantidades; nombres y precios se derivan del
-// catálogo vigente (useCartSummary), así nunca muestra un precio viejo.
-// Persistido en localStorage para el invitado; la sync con la cuenta llega
-// con la auth (Fase 3/5).
+// detalle vigente de cada producto (useCartSummary), así nunca muestra un
+// precio viejo. Persistido en localStorage: sobrevive a recargar y a
+// loguearse en el checkout, y se manda al back recién en POST /orders.
 export type CartItem = {
   id: string;
   productId: string;
+  // El detalle se pide por slug (GET /api/products/:slug).
+  productSlug: string;
   quantity: number;
   selections: Selection[];
   notes: string;
@@ -62,6 +64,11 @@ export const useCart = create<CartState>()(
       remove: (id) => set(({ items }) => ({ items: items.filter((i) => i.id !== id) })),
       clear: () => set({ items: [] }),
     }),
-    { name: 'burger-cart', version: 1 },
+    {
+      name: 'burger-cart',
+      // v1 eran ítems del catálogo mock (sin productSlug ni ids reales): se descartan.
+      version: 2,
+      migrate: () => ({ items: [] }) as unknown as CartState,
+    },
   ),
 );

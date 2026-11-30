@@ -7,9 +7,10 @@ import {
   defaultSelections,
   unitPrice,
   validateSelections,
+  type ModifierGroup,
+  type ProductDetail,
   type Selection,
 } from '@burger/shared';
-import type { ModifierGroup, Product } from '@/lib/catalogContract';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -21,21 +22,27 @@ import {
 import { BadgePill } from '@/components/BadgePill';
 import { ProductImage } from '@/components/ProductImage';
 import { QuantityStepper } from '@/components/QuantityStepper';
+import { ApiError } from '@/lib/api';
 import { formatARS } from '@/lib/format';
 import { useCloseOverlay } from '@/lib/useCloseOverlay';
-import { useProducts } from '@/features/menu/queries';
+import { useProduct } from '@/features/menu/queries';
 import { useCart, type CartItem } from '@/features/cart/store';
 
 // Ruta /menu/:slug (y /menu/:slug?edit=<línea> para editar un ítem del carrito).
 export function ProductCustomizer() {
-  const { slug } = useParams();
+  const { slug = '' } = useParams();
   const [params] = useSearchParams();
-  const { data: products, isPending } = useProducts();
+  const { data: product, isPending, error, refetch } = useProduct(slug);
   const item = useCart((s) => s.items.find((i) => i.id === params.get('edit')));
   const close = useCloseOverlay();
 
-  if (isPending) return null;
-  const product = products?.find((p) => p.slug === slug);
+  // Sin el producto (404 = inexistente o dado de baja, 400 = slug inválido) se
+  // vuelve al menú. Si falla por red o por el server, se ofrece reintentar.
+  if (error instanceof ApiError && error.status < 500) return <Navigate to="/" replace />;
+  if (error) {
+    return <CustomizerFallback onClose={close} onRetry={() => void refetch()} />;
+  }
+  if (isPending) return <CustomizerFallback onClose={close} />;
   if (!product) return <Navigate to="/" replace />;
   const editing = item?.productId === product.id ? item : undefined;
 
@@ -54,7 +61,54 @@ type Qty = Record<string, number>;
 const toQty = (selections: Selection[]): Qty =>
   Object.fromEntries(selections.map((s) => [s.modifierId, s.quantity]));
 
-type CustomizerProps = { product: Product; editing?: CartItem; onClose: () => void };
+// Mismo marco que el personalizador, para que el modal no "salte" al llegar
+// los datos: skeleton mientras carga, o el error con reintentar.
+function CustomizerFallback({ onClose, onRetry }: { onClose: () => void; onRetry?: () => void }) {
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent
+        showCloseButton={false}
+        aria-busy={!onRetry || undefined}
+        className={cn(DIALOG_CLASS, 'max-sm:min-h-[60dvh] sm:min-h-[70dvh]')}
+      >
+        {onRetry ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
+            <DialogTitle className="text-lg font-semibold">
+              No pudimos cargar el producto
+            </DialogTitle>
+            <DialogDescription>Revisá tu conexión y probá de nuevo.</DialogDescription>
+            <div className="flex gap-2">
+              <Button variant="outline" className="rounded-full" onClick={onClose}>
+                Volver al menú
+              </Button>
+              <Button className="rounded-full" onClick={onRetry}>
+                Reintentar
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <DialogTitle className="sr-only">Cargando el producto</DialogTitle>
+            <DialogDescription className="sr-only">Un momento...</DialogDescription>
+            <div className="aspect-[16/10] animate-pulse bg-bone" />
+            <div className="flex flex-col gap-3 p-5">
+              <div className="h-7 w-2/3 animate-pulse rounded-lg bg-bone" />
+              <div className="h-4 w-full animate-pulse rounded bg-bone" />
+              <div className="h-4 w-5/6 animate-pulse rounded bg-bone" />
+              <div className="mt-4 h-24 animate-pulse rounded-xl bg-bone" />
+            </div>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// Mobile: bottom sheet. sm+: modal centrado.
+const DIALOG_CLASS =
+  'flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-0 p-0 max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-t-2xl max-sm:rounded-b-none max-sm:data-[state=open]:slide-in-from-bottom sm:max-h-[88dvh] sm:rounded-2xl';
+
+type CustomizerProps = { product: ProductDetail; editing?: CartItem; onClose: () => void };
 
 function Customizer({ product, editing, onClose }: CustomizerProps) {
   const add = useCart((s) => s.add);
@@ -83,7 +137,13 @@ function Customizer({ product, editing, onClose }: CustomizerProps) {
       document.getElementById(`group-${groupId}`)?.scrollIntoView({ block: 'center' });
       return;
     }
-    const next = { productId: product.id, quantity, selections, notes: notes.trim() };
+    const next = {
+      productId: product.id,
+      productSlug: product.slug,
+      quantity,
+      selections,
+      notes: notes.trim(),
+    };
     if (editing) update(editing.id, next);
     else add(next);
     onClose();
@@ -91,11 +151,7 @@ function Customizer({ product, editing, onClose }: CustomizerProps) {
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      {/* Mobile: bottom sheet. sm+: modal centrado. */}
-      <DialogContent
-        showCloseButton={false}
-        className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-0 p-0 max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-t-2xl max-sm:rounded-b-none max-sm:data-[state=open]:slide-in-from-bottom sm:max-h-[88dvh] sm:rounded-2xl"
-      >
+      <DialogContent showCloseButton={false} className={DIALOG_CLASS}>
         <div className="min-h-0 flex-1 overflow-y-auto motion-safe:scroll-smooth">
           <div className="relative aspect-[16/10] bg-bone">
             <ProductImage src={product.imageUrl} alt={product.name} eager />
@@ -216,6 +272,7 @@ function GroupField({ group, qty, setQty, error }: GroupProps) {
           <p className={cn('text-sm', error ? 'font-medium text-accent-700' : 'text-ink-muted')}>
             {error ?? ruleLabel(group)}
           </p>
+          {group.description && <p className="text-sm text-ink-muted">{group.description}</p>}
         </div>
         {done && (
           <span className="flex items-center gap-1 text-sm font-semibold text-brand-700">

@@ -1,5 +1,4 @@
-import { categorySchema, productSchema, storeSettingsSchema } from '@/lib/catalogContract';
-import * as mock from '@/mocks/catalog';
+import { menuResponseSchema, productDetailSchema } from '@burger/shared';
 
 export class ApiError extends Error {
   constructor(
@@ -31,16 +30,8 @@ async function get<T>(path: string, schema: Parser<T>): Promise<T> {
   return schema.parse(body);
 }
 
-// ponytail: catálogo mock hasta que el back sirva /categories, /products y /store (Fase 2).
-// Contra el back real: VITE_USE_MOCKS=false npm run dev. Cuando esté listo, borrar src/mocks/.
-const USE_MOCKS = import.meta.env.VITE_USE_MOCKS !== 'false';
-
-async function catalog<T>(path: string, schema: Parser<T>, mockData: unknown): Promise<T> {
-  return USE_MOCKS ? schema.parse(mockData) : get(path, schema);
-}
-
+// Contrato en docs/api.md.
 export const api = {
-  categories: () => catalog('/categories', categorySchema.array(), mock.categories),
-  products: () => catalog('/products', productSchema.array(), mock.products),
-  store: () => catalog('/store', storeSettingsSchema, mock.store),
+  menu: () => get('/menu', menuResponseSchema),
+  product: (slug: string) => get(`/products/${encodeURIComponent(slug)}`, productDetailSchema),
 };

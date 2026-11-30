@@ -1,5 +1,8 @@
 # Notas para José (front) — 26/11
 
+> **Estado (30/11): migración hecha.** El front ya usa `/api/menu` y `/api/products/:slug`, y se
+> borraron los mocks, `catalogContract.ts` y `VITE_USE_MOCKS`. Este archivo queda como registro.
+
 ## Qué pasó
 
 Tu commit de la Fase 4 (`1ea46a2`) y el de la Fase 2 del back (`fase 2 terminada`) definían

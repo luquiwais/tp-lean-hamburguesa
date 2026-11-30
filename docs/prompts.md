@@ -72,6 +72,15 @@ Registro textual de los prompts usados durante el desarrollo del TP.
 ## Prompt 22
 > dale hace el 8 y dsp vamos con el deploy
 
+## Prompt 23
+> cucha decime como venimos y que nos falta de back y dsp vamos a hacer lo de front tambien que mi compañero no tiene tiempo
+
+## Prompt 24
+> dale vamos con eso, el front es super importante, tipo tiene que quedar muy bien y en lo posible que sea impactante tambien. vamos con el punto 1, y dsp pasemos a lo de auth que tiene que respetar lo que definimos en el back de que el jwt se guarde en la sesion o en la memoria?. acordate de dejar los prompts anotados
+
+## Prompt 25
+> si esta la extencion de chrome eh
+
 ## Decisiones tomadas por cuestionario
 - Auth: navegar como invitado, login al confirmar el pedido.
 - Tokens: access token en memoria + refresh token en cookie httpOnly con rotación.

@@ -67,9 +67,4 @@ ya están cargados.
   error 504 mientras se despierta, recargá.
 - **Supabase gratis pausa el proyecto** si pasa 7 días sin uso. Se reactiva desde el panel
   (Restore).
-- **Front con mocks:** el front usa datos mock (`VITE_USE_MOCKS`) hasta que José termine la
-  migración al contrato real (`docs/notas-jose.md`). Cuando esté:
-  1. Borrar los mocks, o poner `VITE_USE_MOCKS=false` en **Vercel > Settings > Environment
-     Variables**.
-  2. Redeployar.
 - **Auto-deploy:** cada push a `main` redeploya los dos solos.

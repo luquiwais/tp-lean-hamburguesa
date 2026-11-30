@@ -36,9 +36,6 @@ npm run create-admin -w server -- --email admin@burger.com --name "Admin"
 npm run dev                          # server en :4000, client en :5173
 ```
 
-El front usa datos mock hasta terminar la integración. Para probar contra la API real:
-`VITE_USE_MOCKS=false npm run dev`.
-
 | Script              | Qué hace                                        |
 | ------------------- | ----------------------------------------------- |
 | `npm run dev`       | Levanta server y client juntos                  |
