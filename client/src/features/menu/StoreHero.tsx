@@ -3,8 +3,11 @@ import { Bike, Clock, Gift, ShoppingBag } from 'lucide-react';
 import { cn } from 'cn';
 import type { StoreInfo } from '@burger/shared';
 import { formatARS } from '@/lib/format';
+import { ProductIllustration } from '@/features/illustrations/ProductIllustration';
 
 type Props = { store: StoreInfo; imageUrl: string | null };
+
+const HERO_PRODUCT = { slug: 'combo-clasica', name: 'Combo Clásica', type: 'combo' as const };
 
 // Header del local: estado, demora, envío y mínimo visibles antes de elegir nada
 // (sin sorpresas de precio al final).
@@ -55,12 +58,18 @@ export function StoreHero({ store, imageUrl }: Props) {
             )}
           </ul>
         </div>
-        {imageUrl && (
+        {/* Ilustración del combo (o la foto del más pedido, si se subió una). */}
+        {imageUrl ? (
           <img
             src={imageUrl}
             alt=""
             className="hidden aspect-[4/3] w-full rounded-card object-cover shadow-sm md:block"
           />
+        ) : (
+          <div className="relative hidden aspect-[4/3] w-full md:block">
+            <div className="absolute inset-[8%] rounded-full bg-white/70 blur-2xl" aria-hidden />
+            <ProductIllustration product={HERO_PRODUCT} mode="hero" className="relative" />
+          </div>
         )}
       </div>
     </section>

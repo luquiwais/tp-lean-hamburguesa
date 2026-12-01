@@ -70,7 +70,7 @@ export function ProductsPage() {
       ) : products.isError || categories.isError ? (
         <p className="py-16 text-center font-semibold">No pudimos cargar los productos.</p>
       ) : (
-        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_320px]">
           <div className="flex flex-col gap-6">
             {groups.map(({ category, items }) => (
               <section key={category.id} aria-labelledby={`cat-${category.id}`}>
@@ -98,7 +98,7 @@ export function ProductsPage() {
               <p className="py-10 text-center text-ink-muted">Ningún producto coincide.</p>
             )}
           </div>
-          <aside className="xl:sticky xl:top-20">
+          <aside className="2xl:sticky 2xl:top-20">
             <CategoriesCard />
           </aside>
         </div>
@@ -260,7 +260,7 @@ function ImageUpload({ product }: { product: AdminProduct }) {
         className="group relative size-14 shrink-0 overflow-hidden rounded-xl ring-1 ring-line focus-visible:outline-2 focus-visible:outline-brand-600"
         aria-label={`Cambiar la imagen de ${product.name}`}
       >
-        <ProductImage src={product.imageUrl} />
+        <ProductImage src={product.imageUrl} product={product} />
         <span
           className={cn(
             'absolute inset-0 grid place-items-center bg-ink/55 text-white transition-opacity',

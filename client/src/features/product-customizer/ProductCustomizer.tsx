@@ -1,4 +1,4 @@
-import { useState, type Dispatch, type SetStateAction } from 'react';
+import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router';
 import { Check, X } from 'lucide-react';
 import { cn } from 'cn';
@@ -20,8 +20,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { BadgePill } from '@/components/BadgePill';
-import { ProductImage } from '@/components/ProductImage';
 import { QuantityStepper } from '@/components/QuantityStepper';
+import { ProductIllustration } from '@/features/illustrations/ProductIllustration';
 import { ApiError } from '@/lib/api';
 import { formatARS } from '@/lib/format';
 import { RESPONSIVE_DIALOG } from '@/lib/overlay';
@@ -62,6 +62,15 @@ type Qty = Record<string, number>;
 const toQty = (selections: Selection[]): Qty =>
   Object.fromEntries(selections.map((s) => [s.modifierId, s.quantity]));
 
+// Marco del personalizador (lo comparte el skeleton para que no "salte").
+// Mobile: bottom sheet con la ilustración arriba (alto acotado, fuera del
+// scroll) y las opciones scrolleando debajo. Desktop: modal ancho en dos
+// columnas, ilustración a la izquierda y opciones con scroll propio.
+const FRAME = cn(RESPONSIVE_DIALOG, 'sm:max-w-xl md:h-[min(88dvh,720px)] md:max-w-5xl');
+const BODY = 'flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]';
+const ILLUSTRATION =
+  'relative h-[36dvh] max-h-80 min-h-52 shrink-0 overflow-hidden border-b border-line bg-bone bg-[radial-gradient(circle_at_50%_55%,#ffffff_0%,transparent_65%)] md:h-full md:max-h-none md:border-r md:border-b-0';
+
 // Mismo marco que el personalizador, para que el modal no "salte" al llegar
 // los datos: skeleton mientras carga, o el error con reintentar.
 function CustomizerFallback({ onClose, onRetry }: { onClose: () => void; onRetry?: () => void }) {
@@ -70,7 +79,7 @@ function CustomizerFallback({ onClose, onRetry }: { onClose: () => void; onRetry
       <DialogContent
         showCloseButton={false}
         aria-busy={!onRetry || undefined}
-        className={cn(RESPONSIVE_DIALOG, 'max-sm:min-h-[60dvh] sm:min-h-[70dvh]')}
+        className={cn(FRAME, 'max-sm:min-h-[70dvh]')}
       >
         {onRetry ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
@@ -91,12 +100,15 @@ function CustomizerFallback({ onClose, onRetry }: { onClose: () => void; onRetry
           <>
             <DialogTitle className="sr-only">Cargando el producto</DialogTitle>
             <DialogDescription className="sr-only">Un momento...</DialogDescription>
-            <div className="aspect-[16/10] animate-pulse bg-bone" />
-            <div className="flex flex-col gap-3 p-5">
-              <div className="h-7 w-2/3 animate-pulse rounded-lg bg-bone" />
-              <div className="h-4 w-full animate-pulse rounded bg-bone" />
-              <div className="h-4 w-5/6 animate-pulse rounded bg-bone" />
-              <div className="mt-4 h-24 animate-pulse rounded-xl bg-bone" />
+            <div className={BODY}>
+              <div className={cn(ILLUSTRATION, 'animate-pulse')} />
+              <div className="flex flex-col gap-3 p-5 md:pt-6">
+                <div className="h-7 w-2/3 animate-pulse rounded-lg bg-bone" />
+                <div className="h-4 w-full animate-pulse rounded bg-bone" />
+                <div className="h-4 w-5/6 animate-pulse rounded bg-bone" />
+                <div className="mt-4 h-24 animate-pulse rounded-xl bg-bone" />
+                <div className="h-24 animate-pulse rounded-xl bg-bone" />
+              </div>
             </div>
           </>
         )}
@@ -126,6 +138,18 @@ function Customizer({ product, editing, onClose }: CustomizerProps) {
   );
   const issues = validateSelections(product, selections);
   const total = unitPrice(product, selections) * quantity;
+  // Lo elegido, por nombre, para la ilustración (solo cambia al tocar opciones:
+  // la cantidad o las notas no vuelven a animar el dibujo).
+  const choices = useMemo(
+    () =>
+      product.modifierGroups.flatMap((g) =>
+        g.modifiers.flatMap((m) => {
+          const n = qty[m.id] ?? 0;
+          return n > 0 ? [{ name: m.name, quantity: n }] : [];
+        }),
+      ),
+    [product, qty],
+  );
 
   function submit() {
     if (issues.length > 0) {
@@ -148,75 +172,91 @@ function Customizer({ product, editing, onClose }: CustomizerProps) {
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent showCloseButton={false} className={RESPONSIVE_DIALOG}>
-        <div className="min-h-0 flex-1 overflow-y-auto motion-safe:scroll-smooth">
-          <div className="relative aspect-[16/10] bg-bone">
-            <ProductImage src={product.imageUrl} alt={product.name} eager />
-            <DialogClose className="absolute top-3 right-3 grid size-10 place-items-center rounded-full bg-white/90 text-ink shadow-md transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-brand-600">
-              <X className="size-5" aria-hidden />
-              <span className="sr-only">Cerrar</span>
-            </DialogClose>
+      <DialogContent showCloseButton={false} className={FRAME}>
+        <DialogClose className="absolute top-3 right-3 z-20 grid size-10 place-items-center rounded-full bg-white/90 text-ink shadow-md ring-1 ring-line transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-brand-600">
+          <X className="size-5" aria-hidden />
+          <span className="sr-only">Cerrar</span>
+        </DialogClose>
+        <div className={BODY}>
+          {/* Siempre la ilustración, siempre a la vista: el producto "explota" y
+              al tocar una opción esa capa entra o sale sin tener que scrollear.
+              Mobile: arriba con alto acotado. Desktop: columna izquierda. */}
+          <div className={ILLUSTRATION}>
+            <ProductIllustration
+              product={product}
+              choices={choices}
+              mode="exploded"
+              className="px-3 pt-4 pb-3 md:px-6 md:py-8"
+            />
           </div>
 
-          <div className="flex flex-col gap-2 px-5 pt-5 pb-4">
-            <DialogTitle className="font-display text-2xl font-bold">{product.name}</DialogTitle>
-            <DialogDescription className="text-base text-ink-muted">
-              {product.description}
-            </DialogDescription>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold tabular-nums">{formatARS(product.basePrice)}</span>
-              {product.badges.map((badge) => (
-                <BadgePill key={badge} badge={badge} />
+          <div className="flex min-h-0 flex-1 flex-col">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain motion-safe:scroll-smooth">
+              <div className="flex flex-col gap-2 px-5 pt-5 pb-4 md:pt-6 md:pr-16">
+                <DialogTitle className="font-display text-2xl font-bold">
+                  {product.name}
+                </DialogTitle>
+                <DialogDescription className="text-base text-ink-muted">
+                  {product.description}
+                </DialogDescription>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold tabular-nums">{formatARS(product.basePrice)}</span>
+                  {product.badges.map((badge) => (
+                    <BadgePill key={badge} badge={badge} />
+                  ))}
+                </div>
+              </div>
+
+              {product.modifierGroups.map((group) => (
+                <GroupField
+                  key={group.id}
+                  group={group}
+                  qty={qty}
+                  setQty={setQty}
+                  error={
+                    showErrors ? issues.find((i) => i.groupId === group.id)?.message : undefined
+                  }
+                />
               ))}
+
+              <div className="border-t border-line px-5 py-4">
+                <label htmlFor="item-notes" className="font-semibold">
+                  Aclaraciones para la cocina
+                </label>
+                <textarea
+                  id="item-notes"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  maxLength={140}
+                  rows={2}
+                  placeholder={notesPlaceholder(product)}
+                  className="mt-2 w-full resize-none rounded-xl border border-line px-3 py-2 text-sm outline-none focus-visible:border-brand-600 focus-visible:ring-2 focus-visible:ring-brand-600/20"
+                />
+              </div>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-3 border-t border-line bg-white p-4">
+              <QuantityStepper
+                value={quantity}
+                onChange={setQuantity}
+                min={1}
+                max={MAX_ITEM_QUANTITY}
+                label="una unidad"
+              />
+              {/* aria-disabled (no disabled) para que el click lleve al grupo que falta. */}
+              <Button
+                size="lg"
+                onClick={submit}
+                disabled={!product.isAvailable}
+                aria-disabled={issues.length > 0 || undefined}
+                className="h-12 flex-1 rounded-full text-base aria-disabled:opacity-50"
+              >
+                {product.isAvailable
+                  ? `${editing ? 'Guardar' : 'Agregar'} ${quantity} · ${formatARS(total)}`
+                  : 'Agotado'}
+              </Button>
             </div>
           </div>
-
-          {product.modifierGroups.map((group) => (
-            <GroupField
-              key={group.id}
-              group={group}
-              qty={qty}
-              setQty={setQty}
-              error={showErrors ? issues.find((i) => i.groupId === group.id)?.message : undefined}
-            />
-          ))}
-
-          <div className="border-t border-line px-5 py-4">
-            <label htmlFor="item-notes" className="font-semibold">
-              Aclaraciones para la cocina
-            </label>
-            <textarea
-              id="item-notes"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              maxLength={140}
-              rows={2}
-              placeholder="Ej.: la carne bien cocida"
-              className="mt-2 w-full resize-none rounded-xl border border-line px-3 py-2 text-sm outline-none focus-visible:border-brand-600 focus-visible:ring-2 focus-visible:ring-brand-600/20"
-            />
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 border-t border-line bg-white p-4">
-          <QuantityStepper
-            value={quantity}
-            onChange={setQuantity}
-            min={1}
-            max={MAX_ITEM_QUANTITY}
-            label="una unidad"
-          />
-          {/* aria-disabled (no disabled) para que el click lleve al grupo que falta. */}
-          <Button
-            size="lg"
-            onClick={submit}
-            disabled={!product.isAvailable}
-            aria-disabled={issues.length > 0 || undefined}
-            className="h-12 flex-1 rounded-full text-base aria-disabled:opacity-50"
-          >
-            {product.isAvailable
-              ? `${editing ? 'Guardar' : 'Agregar'} ${quantity} · ${formatARS(total)}`
-              : 'Agotado'}
-          </Button>
         </div>
       </DialogContent>
     </Dialog>
@@ -259,7 +299,7 @@ function GroupField({ group, qty, setQty, error }: GroupProps) {
       id={`group-${group.id}`}
       role={radio ? 'radiogroup' : 'group'}
       aria-labelledby={titleId}
-      className={cn('border-t border-line px-5 py-4 transition-colors', error && 'bg-accent-600/5')}
+      className={cn('border-t border-line px-5 py-5 transition-colors', error && 'bg-accent-600/5')}
     >
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -343,4 +383,12 @@ function GroupField({ group, qty, setQty, error }: GroupProps) {
       </ul>
     </div>
   );
+}
+
+// Ejemplo de aclaración acorde al producto (no "la carne bien cocida" en un milkshake).
+function notesPlaceholder({ categorySlug, type }: ProductDetail) {
+  if (categorySlug === 'hamburguesas' || type === 'combo') return 'Ej.: la carne bien cocida';
+  if (categorySlug === 'bebidas') return 'Ej.: sin hielo';
+  if (categorySlug === 'postres') return 'Ej.: sin salsa';
+  return 'Ej.: sin sal';
 }
