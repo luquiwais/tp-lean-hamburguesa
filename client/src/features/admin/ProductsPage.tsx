@@ -1,5 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
-import { Camera, Check, Loader2 } from 'lucide-react';
+import { Camera, Check, Loader2, Pencil, Plus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { CategoriesCard } from './CategoriesCard';
+import { ProductFormSheet } from './ProductFormSheet';
 import { cn } from 'cn';
 import { onlyDigits, type AdminProduct } from '@burger/shared';
 import { Switch } from '@/components/Switch';
@@ -23,65 +26,87 @@ export function ProductsPage() {
   const products = useAdminProducts();
   const categories = useAdminCategories();
   const [query, setQuery] = useState('');
+  const [editing, setEditing] = useState<AdminProduct | 'new' | null>(null);
 
   const groups = useMemo(() => {
     if (!products.data || !categories.data) return [];
     const q = query.trim().toLowerCase();
-    return [...categories.data]
-      .sort((a, b) => a.sortOrder - b.sortOrder)
-      .map((c) => ({
-        category: c,
-        items: products.data
-          .filter((p) => p.categoryId === c.id && (!q || p.name.toLowerCase().includes(q)))
-          .sort((a, b) => a.sortOrder - b.sortOrder),
-      }))
-      .filter((g) => g.items.length > 0);
+    return (
+      [...categories.data]
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map((c) => ({
+          category: c,
+          items: products.data
+            .filter((p) => p.categoryId === c.id && (!q || p.name.toLowerCase().includes(q)))
+            .sort((a, b) => a.sortOrder - b.sortOrder),
+        }))
+        // Sin búsqueda se muestran también las categorías vacías (recién creadas).
+        .filter((g) => g.items.length > 0 || !q)
+    );
   }, [products.data, categories.data, query]);
 
   return (
     <>
       <PageTitle title="Productos">
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Buscar producto"
-          aria-label="Buscar producto"
-          className="h-10 w-full max-w-xs rounded-full border border-line bg-white px-4 text-sm outline-none focus-visible:border-brand-600 focus-visible:ring-4 focus-visible:ring-brand-600/15"
-        />
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Buscar producto"
+            aria-label="Buscar producto"
+            className="h-10 min-w-0 flex-1 rounded-full border border-line bg-white px-4 text-sm outline-none focus-visible:border-brand-600 focus-visible:ring-4 focus-visible:ring-brand-600/15 sm:w-64 sm:flex-none"
+          />
+          <Button className="h-10 rounded-full" onClick={() => setEditing('new')}>
+            <Plus className="size-4" aria-hidden />
+            Nuevo producto
+          </Button>
+        </div>
       </PageTitle>
+      <ProductFormSheet target={editing} onClose={() => setEditing(null)} />
       {products.isPending || categories.isPending ? (
         <PageSpinner />
       ) : products.isError || categories.isError ? (
         <p className="py-16 text-center font-semibold">No pudimos cargar los productos.</p>
       ) : (
-        <div className="flex flex-col gap-6">
-          {groups.map(({ category, items }) => (
-            <section key={category.id} aria-labelledby={`cat-${category.id}`}>
-              <h2
-                id={`cat-${category.id}`}
-                className="mb-2 text-sm font-semibold tracking-widest text-ink-muted uppercase"
-              >
-                {category.name}
-                {!category.isActive && ' (oculta)'}
-              </h2>
-              <ul className="divide-y divide-line overflow-hidden rounded-card bg-white shadow-sm ring-1 ring-line">
-                {items.map((p) => (
-                  <ProductRow key={p.id} product={p} />
-                ))}
-              </ul>
-            </section>
-          ))}
-          {groups.length === 0 && (
-            <p className="py-10 text-center text-ink-muted">Ningún producto coincide.</p>
-          )}
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="flex flex-col gap-6">
+            {groups.map(({ category, items }) => (
+              <section key={category.id} aria-labelledby={`cat-${category.id}`}>
+                <h2
+                  id={`cat-${category.id}`}
+                  className="mb-2 text-sm font-semibold tracking-widest text-ink-muted uppercase"
+                >
+                  {category.name}
+                  {!category.isActive && ' (oculta)'}
+                </h2>
+                {items.length === 0 ? (
+                  <p className="rounded-card border border-dashed border-line px-4 py-6 text-center text-sm text-ink-muted">
+                    Sin productos todavía.
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-line overflow-hidden rounded-card bg-white shadow-sm ring-1 ring-line">
+                    {items.map((p) => (
+                      <ProductRow key={p.id} product={p} onEdit={() => setEditing(p)} />
+                    ))}
+                  </ul>
+                )}
+              </section>
+            ))}
+            {groups.length === 0 && (
+              <p className="py-10 text-center text-ink-muted">Ningún producto coincide.</p>
+            )}
+          </div>
+          <aside className="xl:sticky xl:top-20">
+            <CategoriesCard />
+          </aside>
         </div>
       )}
     </>
   );
 }
 
-function ProductRow({ product }: { product: AdminProduct }) {
+function ProductRow({ product, onEdit }: { product: AdminProduct; onEdit: () => void }) {
   const update = useUpdateProduct();
   const [error, setError] = useState<string | null>(null);
   const onError = (err: unknown) =>
@@ -97,7 +122,15 @@ function ProductRow({ product }: { product: AdminProduct }) {
       <ImageUpload product={product} onError={setError} />
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-2 font-semibold">
-          {product.name}
+          <button
+            type="button"
+            onClick={onEdit}
+            className="group inline-flex items-center gap-1.5 rounded text-left hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600"
+          >
+            {product.name}
+            <Pencil className="size-3.5 text-ink-muted group-hover:text-brand-700" aria-hidden />
+            <span className="sr-only">(editar)</span>
+          </button>
           {product.badges.map((b) => (
             <BadgePill key={b} badge={b} />
           ))}

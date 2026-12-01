@@ -123,6 +123,12 @@ Registro textual de los prompts usados durante el desarrollo del TP.
 ## Prompt 39
 > para el admin tenemos una cuenta de prueba armada o pruebo una
 
+## Prompt 40
+> dale crea un perfil de admin asi lo pruebo desde la pagina hosteada y segui con lo que falte
+
+## Prompt 41
+> listo
+
 ## Decisiones tomadas por cuestionario
 - Auth: navegar como invitado, login al confirmar el pedido.
 - Tokens: access token en memoria + refresh token en cookie httpOnly con rotación.

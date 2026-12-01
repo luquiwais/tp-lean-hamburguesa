@@ -17,7 +17,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { ApiError } from '@/lib/api';
-import { formatARS, formatTime } from '@/lib/format';
+import { formatARS, formatElapsed, formatTime } from '@/lib/format';
 import { BRAND_LABEL } from '@/features/checkout/cardFormat';
 import { STATUS_LABEL } from '@/features/orders/status';
 import {
@@ -191,7 +191,7 @@ function OrderCard({
             )}
           >
             <Clock className="size-3" aria-hidden />
-            {minutes === 0 ? 'recién' : `${minutes} min`}
+            {formatElapsed(minutes)}
           </span>
         </span>
         <span className="truncate text-sm font-medium">{order.customerName}</span>

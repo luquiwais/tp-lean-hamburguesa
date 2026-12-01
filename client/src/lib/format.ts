@@ -29,3 +29,12 @@ const date = new Intl.DateTimeFormat('es-AR', {
 });
 export const formatDateTime = (iso: string) =>
   `${date.format(new Date(iso)).replace(',', '')} · ${formatTime(iso)}`;
+
+// Tiempo transcurrido corto: "recién", "12 min", "2 h 5 min", "1 d 3 h".
+export function formatElapsed(minutes: number) {
+  if (minutes < 1) return 'recién';
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} h ${minutes % 60} min`;
+  return `${Math.floor(hours / 24)} d ${hours % 24} h`;
+}
