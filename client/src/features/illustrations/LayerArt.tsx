@@ -1,44 +1,76 @@
 import type { ReactNode } from 'react';
 import { C, INK, SAUCE_COLOR, STROKE } from './palette';
-import type { Layer } from './recipes';
+import { FACE_RY, type Layer } from './recipes';
 
-// Arte de cada capa de la hamburguesa, en coordenadas locales: ancho fijo
-// BURGER_W y alto layer.height (y = 0 arriba). Línea fina + rellenos planos.
+// Arte de cada capa en vista 3/4 desde arriba: cara superior elíptica + canto
+// (grosor) visible, así el queso o la salsa tienen volumen y no son líneas.
+// Coordenadas locales: ancho BURGER_W, alto layer.height; la cara superior
+// está centrada en (CX, FACE_RY).
 export const BURGER_W = 180;
+const CX = BURGER_W / 2;
+const RY = FACE_RY;
 
 const stroke = { stroke: INK, strokeWidth: STROKE, strokeLinejoin: 'round' as const };
+const thin = { stroke: INK, strokeWidth: 1, strokeLinejoin: 'round' as const };
 
-// Borde ondulado de lado a lado: "M0 y Q... T..." (lechuga, bacon).
-function wave(y: number, amp: number, step: number, from = 0, to = BURGER_W) {
-  let d = `M${from} ${y}`;
-  let up = true;
-  for (let x = from; x < to; x += step) {
-    const mid = x + step / 2;
-    d += ` Q${mid} ${up ? y - amp : y + amp} ${Math.min(x + step, to)} ${y}`;
-    up = !up;
-  }
-  return d;
+// Canto de un disco: mitad delantera de la cara de arriba, bajada, mitad
+// delantera de la cara de abajo y subida.
+function sidePath(cx: number, cy: number, rx: number, ry: number, t: number) {
+  return `M${cx - rx} ${cy} L${cx - rx} ${cy + t} A${rx} ${ry} 0 0 0 ${cx + rx} ${cy + t} L${cx + rx} ${cy} A${rx} ${ry} 0 0 1 ${cx - rx} ${cy} Z`;
 }
 
-function Seeds() {
-  const seeds: [number, number, number][] = [
-    [52, 16, -20],
-    [78, 10, 10],
-    [104, 9, -8],
-    [130, 15, 20],
-    [66, 26, 5],
-    [96, 22, -15],
-    [122, 27, 12],
-  ];
+function Disc({
+  rx,
+  ry = RY,
+  t,
+  cx = CX,
+  cy = RY,
+  top,
+  side,
+  children,
+}: {
+  rx: number;
+  ry?: number;
+  t: number;
+  cx?: number;
+  cy?: number;
+  top: string;
+  side: string;
+  children?: ReactNode;
+}) {
+  return (
+    <g>
+      <path d={sidePath(cx, cy, rx, ry, t)} fill={side} {...stroke} />
+      <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill={top} {...stroke} />
+      {children}
+    </g>
+  );
+}
+
+// Elipse de borde ondulado (lechuga, salsa, huevo): el radio oscila con el ángulo.
+function wavyEllipse(cx: number, cy: number, rx: number, ry: number, waves: number, amp: number) {
+  const n = 96;
+  let d = '';
+  for (let i = 0; i <= n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const f = 1 + amp * Math.sin(waves * a);
+    const x = cx + rx * f * Math.cos(a);
+    const y = cy + ry * f * Math.sin(a);
+    d += `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)} `;
+  }
+  return `${d}Z`;
+}
+
+function Seeds({ items }: { items: [number, number, number][] }) {
   return (
     <>
-      {seeds.map(([x, y, r]) => (
+      {items.map(([x, y, r]) => (
         <ellipse
           key={`${x}-${y}`}
           cx={x}
           cy={y}
           rx={3.2}
-          ry={1.6}
+          ry={1.5}
           transform={`rotate(${r} ${x} ${y})`}
           fill={C.seed}
           stroke={INK}
@@ -49,141 +81,287 @@ function Seeds() {
   );
 }
 
-function Rings({ y, color, inner }: { y: number; color: string; inner: string }) {
+// Pan de arriba: domo con base elíptica; el borde inferior más tostado.
+function BunTop({ fill, seeds, h }: { fill: string; seeds: boolean; h: number }) {
+  const base = h - RY;
+  const lift = base - 4;
+  return (
+    <g>
+      <path
+        d={`M4 ${base} C4 ${base - lift * 1.15} 176 ${base - lift * 1.15} 176 ${base} A86 ${RY} 0 0 1 4 ${base} Z`}
+        fill={fill}
+        {...stroke}
+      />
+      <path
+        d={`M4 ${base} A86 ${RY} 0 0 0 176 ${base} A86 ${RY * 0.55} 0 0 1 4 ${base} Z`}
+        fill={C.bunSide}
+        opacity={seeds ? 0.6 : 0.35}
+      />
+      <path d={`M4 ${base} A86 ${RY} 0 0 0 176 ${base}`} fill="none" {...stroke} />
+      <path
+        d={`M36 ${base * 0.42} C52 ${base * 0.26} 70 ${base * 0.2} 88 ${base * 0.2}`}
+        fill="none"
+        stroke={seeds ? C.bunLight : '#ece0bd'}
+        strokeWidth={5}
+        strokeLinecap="round"
+      />
+      {seeds ? (
+        <Seeds
+          items={[
+            [58, base * 0.36, -24],
+            [84, base * 0.26, 8],
+            [110, base * 0.28, -10],
+            [134, base * 0.4, 22],
+            [70, base * 0.56, 4],
+            [100, base * 0.5, -16],
+            [124, base * 0.62, 14],
+            [46, base * 0.66, 30],
+            [146, base * 0.7, -26],
+          ]}
+        />
+      ) : (
+        [52, 76, 100, 122, 142, 66, 112].map((x, i) => (
+          <circle
+            key={x}
+            cx={x}
+            cy={base * (0.32 + (i % 3) * 0.14)}
+            r={1}
+            fill={INK}
+            opacity={0.35}
+          />
+        ))
+      )}
+    </g>
+  );
+}
+
+// Feta de queso cuadrada vista en perspectiva (rombo achatado) con las
+// puntas cayendo y un brillo.
+function CheeseSlice({ top, side, dots }: { top: string; side: string; dots?: string }) {
+  const l = -6;
+  const r = 186;
+  const back = RY - 15;
+  const front = RY + 15;
+  return (
+    <g>
+      {/* Puntas que caen (detrás del rombo, se ven colgando). */}
+      <path
+        d={`M${l + 2} ${RY} Q${l - 2} ${RY + 10} ${l + 6} ${RY + 14} Q${l + 14} ${RY + 10} ${l + 16} ${RY + 3} Z`}
+        fill={side}
+        {...thin}
+      />
+      <path
+        d={`M${r - 2} ${RY} Q${r + 2} ${RY + 10} ${r - 6} ${RY + 14} Q${r - 14} ${RY + 10} ${r - 16} ${RY + 3} Z`}
+        fill={side}
+        {...thin}
+      />
+      <path
+        d={`M${CX - 12} ${front - 2} Q${CX - 10} ${front + 12} ${CX} ${front + 13} Q${CX + 10} ${front + 12} ${CX + 12} ${front - 2} Z`}
+        fill={side}
+        {...thin}
+      />
+      {/* Canto delantero (grosor de la feta). */}
+      <path
+        d={`M${l} ${RY} L${CX} ${front} L${r} ${RY} L${r} ${RY + 3} L${CX} ${front + 3} L${l} ${RY + 3} Z`}
+        fill={side}
+        {...thin}
+      />
+      <path d={`M${l} ${RY} L${CX} ${back} L${r} ${RY} L${CX} ${front} Z`} fill={top} {...stroke} />
+      <path
+        d={`M${CX - 46} ${RY - 3} L${CX - 14} ${back + 4}`}
+        stroke="#ffffff"
+        strokeOpacity={0.55}
+        strokeWidth={2.4}
+        strokeLinecap="round"
+      />
+      {dots &&
+        [
+          [60, RY + 2],
+          [92, RY - 6],
+          [120, RY + 4],
+          [140, RY - 2],
+          [74, RY + 8],
+        ].map(([x, y]) => <circle key={x} cx={x} cy={y} r={1.1} fill={dots} />)}
+    </g>
+  );
+}
+
+// Rodajas chicas (pepinos, cebolla, jalapeños) desparramadas sobre la capa.
+const SLICES: [number, number][] = [
+  [36, RY - 2],
+  [74, RY + 5],
+  [112, RY - 4],
+  [148, RY + 3],
+  [92, RY - 9],
+];
+
+function Rings({
+  outer,
+  inner,
+  side,
+  seeds,
+}: {
+  outer: string;
+  inner: string;
+  side: string;
+  seeds?: boolean;
+}) {
   return (
     <>
-      {[30, 70, 110, 150].map((cx) => (
+      {SLICES.slice(0, 4).map(([cx, cy]) => (
         <g key={cx}>
-          <ellipse cx={cx} cy={y} rx={20} ry={4} fill={color} {...stroke} />
-          <ellipse cx={cx} cy={y} rx={11} ry={1.8} fill={inner} stroke={INK} strokeWidth={0.9} />
+          <path d={sidePath(cx, cy, 24, 7, 2.5)} fill={side} {...thin} />
+          <ellipse cx={cx} cy={cy} rx={24} ry={7} fill={outer} {...thin} />
+          <ellipse cx={cx} cy={cy} rx={14} ry={3.8} fill={inner} stroke={INK} strokeWidth={0.8} />
+          {seeds &&
+            [-5, 0, 5].map((dx) => <circle key={dx} cx={cx + dx} cy={cy} r={0.9} fill={C.seed} />)}
         </g>
       ))}
     </>
   );
 }
 
-function Cheese({ fill, dots }: { fill: string; dots?: string }) {
+// Tira de bacon ondulada en perspectiva (con su grosor y la veta de grasa).
+function BaconStrip({
+  y,
+  from,
+  to,
+  phase,
+}: {
+  y: number;
+  from: number;
+  to: number;
+  phase: number;
+}) {
+  const pts: [number, number][] = [];
+  for (let x = from; x <= to; x += 6) pts.push([x, y + 3.2 * Math.sin(x / 13 + phase)]);
+  const top = pts.map(([x, py], i) => `${i ? 'L' : 'M'}${x} ${py.toFixed(1)}`).join(' ');
+  const bottom = [...pts]
+    .reverse()
+    .map(([x, py]) => `L${x} ${(py + 7).toFixed(1)}`)
+    .join(' ');
+  const edge = [...pts]
+    .reverse()
+    .map(([x, py]) => `L${x} ${(py + 9.5).toFixed(1)}`)
+    .join(' ');
+  const fat = pts.map(([x, py], i) => `${i ? 'L' : 'M'}${x} ${(py + 3.5).toFixed(1)}`).join(' ');
   return (
-    <>
-      <path
-        d="M-4 0 H184 V3 L176 9 L168 3 H118 L110 8 L102 3 H48 L38 9 L30 3 H-4 Z"
-        fill={fill}
-        {...stroke}
-      />
-      {dots &&
-        [20, 60, 92, 140, 160].map((x, i) => (
-          <circle key={x} cx={x} cy={i % 2 ? 2 : 1.6} r={0.9} fill={dots} />
-        ))}
-    </>
-  );
-}
-
-function Patty({ h, fill, dark }: { h: number; fill: string; dark: string }) {
-  return (
-    <>
-      <rect x={4} y={0.5} width={172} height={h - 1} rx={h / 2.3} fill={fill} {...stroke} />
-      <path
-        d={`M24 ${h * 0.35} h14 M60 ${h * 0.6} h18 M100 ${h * 0.32} h16 M138 ${h * 0.58} h14`}
-        stroke={dark}
-        strokeWidth={2}
-        strokeLinecap="round"
-      />
-    </>
+    <g>
+      <path d={`${top} ${edge} Z`} fill={C.baconDark} {...thin} />
+      <path d={`${top} ${bottom} Z`} fill={C.bacon} {...thin} />
+      <path d={fat} fill="none" stroke={C.baconFat} strokeWidth={1.6} strokeLinecap="round" />
+    </g>
   );
 }
 
 const ART: Record<Layer['kind'], (layer: Layer) => ReactNode> = {
-  bunTop: () => (
-    <>
-      <path d="M2 46 C2 16 42 1 90 1 C138 1 178 16 178 46 Z" fill={C.bun} {...stroke} />
+  bunTop: (l) => <BunTop fill={C.bun} seeds h={l.height} />,
+  bunTopGf: (l) => <BunTop fill={C.bunGf} seeds={false} h={l.height} />,
+  bunBottom: () => <Disc rx={86} t={16} top={C.bunCrumb} side={C.bun} />,
+  bunBottomGf: () => <Disc rx={84} t={14} top="#efe3c4" side={C.bunGf} />,
+  sauce: (l) => {
+    const color = SAUCE_COLOR[l.sauce ?? 'house'];
+    return (
+      <g>
+        {[54, 104, 132].map((x, i) => (
+          <path
+            key={x}
+            d={`M${x - 4} ${RY + 8} Q${x - 4} ${RY + 15 + i * 2} ${x} ${RY + 16 + i * 2} Q${x + 4} ${RY + 15 + i * 2} ${x + 4} ${RY + 8} Z`}
+            fill={color}
+            {...thin}
+          />
+        ))}
+        <path
+          d={wavyEllipse(CX, RY, 78, 12, 5, 0.07)}
+          fill={color}
+          stroke={INK}
+          strokeWidth={1.2}
+          strokeLinejoin="round"
+        />
+        <ellipse cx={CX - 26} cy={RY - 4} rx={18} ry={3} fill="#ffffff" opacity={0.35} />
+      </g>
+    );
+  },
+  lettuce: () => (
+    <g>
+      <path d={wavyEllipse(CX, RY + 4, 94, 15, 12, 0.07)} fill={C.lettuceDark} {...stroke} />
+      <path d={wavyEllipse(CX, RY, 92, 14, 12, 0.08)} fill={C.lettuce} {...stroke} />
       <path
-        d="M34 20 C48 10 64 7 78 6"
+        d={`M${CX} ${RY} Q${CX - 30} ${RY - 4} ${CX - 64} ${RY - 2} M${CX} ${RY} Q${CX + 30} ${RY + 4} ${CX + 62} ${RY + 2} M${CX} ${RY} Q${CX - 6} ${RY + 8} ${CX - 20} ${RY + 11}`}
         fill="none"
-        stroke={C.bunLight}
-        strokeWidth={4}
+        stroke="#a9d68a"
+        strokeWidth={1.4}
         strokeLinecap="round"
       />
-      <Seeds />
-    </>
-  ),
-  bunTopGf: () => (
-    <>
-      <path d="M4 42 C4 15 44 1 90 1 C136 1 176 15 176 42 Z" fill={C.bunGf} {...stroke} />
-      {[50, 74, 98, 120, 140, 64, 110].map((x, i) => (
-        <circle key={x} cx={x} cy={14 + (i % 3) * 7} r={1} fill={INK} opacity={0.35} />
-      ))}
-    </>
-  ),
-  bunBottom: () => (
-    <path
-      d="M4 0.5 H176 Q178.5 0.5 178.5 4 V13 Q178.5 21.5 168 21.5 H12 Q1.5 21.5 1.5 13 V4 Q1.5 0.5 4 0.5 Z"
-      fill={C.bun}
-      {...stroke}
-    />
-  ),
-  bunBottomGf: () => (
-    <path
-      d="M6 0.5 H174 Q176.5 0.5 176.5 4 V12 Q176.5 19.5 166 19.5 H14 Q3.5 19.5 3.5 12 V4 Q3.5 0.5 6 0.5 Z"
-      fill={C.bunGf}
-      {...stroke}
-    />
-  ),
-  sauce: (layer) => (
-    <path
-      d="M10 1 H170 Q176 1 173 4 H150 Q147 4 147 7 Q143 7 143 4 H96 Q93 4 93 7.5 Q89 7.5 89 4 H42 Q39 4 39 6 Q35 6 35 4 H8 Q4 1 10 1 Z"
-      fill={SAUCE_COLOR[layer.sauce ?? 'house']}
-      stroke={INK}
-      strokeWidth={1.2}
-      strokeLinejoin="round"
-    />
-  ),
-  lettuce: () => (
-    <path d={`${wave(5, 4, 15, -4, 184)} L182 9 Q90 13 -2 9 Z`} fill={C.lettuce} {...stroke} />
+    </g>
   ),
   arugula: () => (
-    <path
-      d="M-2 7 L8 1 L14 6 L24 0 L32 6 L44 1 L52 7 L64 0 L72 6 L84 1 L92 7 L104 0 L112 6 L124 1 L132 7 L144 0 L152 6 L164 1 L172 6 L182 2 L180 10 Q90 12 0 10 Z"
-      fill={C.arugula}
-      {...stroke}
-    />
+    <g>
+      <path d={wavyEllipse(CX, RY + 3, 92, 14, 20, 0.12)} fill={C.arugulaDark} {...stroke} />
+      <path d={wavyEllipse(CX, RY, 90, 13, 20, 0.13)} fill={C.arugula} {...stroke} />
+    </g>
   ),
   tomato: () => (
-    <>
-      {[6, 92].map((x) => (
-        <g key={x}>
-          <rect x={x} y={0.5} width={82} height={9} rx={4.5} fill={C.tomato} {...stroke} />
-          {[16, 34, 52, 68].map((dx) => (
-            <ellipse key={dx} cx={x + dx} cy={5} rx={3} ry={1.6} fill={C.tomatoLight} />
+    <g>
+      {(
+        [
+          [CX, RY - 5, 34],
+          [50, RY + 2, 38],
+          [130, RY + 2, 38],
+        ] as [number, number, number][]
+      ).map(([cx, cy, rx]) => (
+        <Disc key={cx} cx={cx} cy={cy} rx={rx} ry={11} t={5} top={C.tomato} side={C.tomatoSide}>
+          <ellipse cx={cx} cy={cy} rx={rx * 0.72} ry={7.5} fill={C.tomatoLight} />
+          {[-0.4, -0.15, 0.15, 0.4].map((f) => (
+            <ellipse
+              key={f}
+              cx={cx + rx * f}
+              cy={cy + (f > 0 ? 1.5 : -1.5)}
+              rx={2.4}
+              ry={1.3}
+              fill="#fbe3c3"
+            />
           ))}
-        </g>
+        </Disc>
       ))}
-    </>
+    </g>
   ),
-  onion: () => <Rings y={4} color={C.onion} inner={C.bone} />,
+  onion: () => <Rings outer={C.onion} inner="#ece2ea" side={C.onionSide} />,
+  jalapenos: () => <Rings outer={C.jalapeno} inner={C.pickle} side="#356a1f" seeds />,
   pickles: () => (
     <>
-      {[28, 66, 106, 146].map((cx) => (
+      {SLICES.map(([cx, cy]) => (
         <g key={cx}>
-          <ellipse cx={cx} cy={4} rx={18} ry={3.6} fill={C.pickle} {...stroke} />
-          {[-8, 0, 8].map((dx) => (
-            <circle key={dx} cx={cx + dx} cy={4} r={0.9} fill={INK} opacity={0.5} />
+          <path d={sidePath(cx, cy, 19, 6, 2.5)} fill={C.pickleSide} {...thin} />
+          <ellipse cx={cx} cy={cy} rx={19} ry={6} fill={C.pickle} {...thin} />
+          <ellipse cx={cx} cy={cy} rx={13} ry={3.8} fill={C.pickleInner} />
+          {[-6, -2, 2, 6].map((dx) => (
+            <circle
+              key={dx}
+              cx={cx + dx}
+              cy={cy + (dx % 4 ? 1 : -1)}
+              r={0.9}
+              fill={INK}
+              opacity={0.45}
+            />
           ))}
         </g>
       ))}
     </>
   ),
-  jalapenos: () => <Rings y={4} color={C.jalapeno} inner={C.pickle} />,
   crispyOnion: () => (
     <>
-      <path d="M6 7 Q90 10 174 7" fill="none" stroke={INK} strokeWidth={1} />
-      {Array.from({ length: 22 }, (_, i) => {
-        const x = 10 + i * 7.6;
+      {Array.from({ length: 34 }, (_, i) => {
+        const a = (i * 137.5 * Math.PI) / 180;
+        const r = Math.sqrt((i + 0.5) / 34);
+        const x = CX + 80 * r * Math.cos(a);
+        const y = RY + 12 * r * Math.sin(a);
         return (
           <path
             key={i}
-            d={`M${x} ${i % 2 ? 7 : 6} q3 -${4 + (i % 3)} 6 -1`}
+            d={`M${x.toFixed(1)} ${y.toFixed(1)} q3 -${3 + (i % 3)} 6 -0.5`}
             fill="none"
-            stroke={C.crispy}
+            stroke={i % 4 ? C.crispy : C.caramel}
             strokeWidth={2.4}
             strokeLinecap="round"
           />
@@ -193,76 +371,112 @@ const ART: Record<Layer['kind'], (layer: Layer) => ReactNode> = {
   ),
   caramelizedOnion: () => (
     <>
-      <path
-        d={wave(5, 3, 10, 8, 172)}
-        fill="none"
-        stroke={C.caramel}
-        strokeWidth={4}
-        strokeLinecap="round"
-      />
-      <path d={wave(5, 3, 10, 8, 172)} fill="none" stroke={INK} strokeWidth={0.8} />
+      {[
+        [20, RY - 4],
+        [60, RY + 4],
+        [96, RY - 8],
+        [120, RY + 6],
+        [40, RY + 8],
+        [140, RY - 2],
+      ].map(([x, y], i) => {
+        const d = `M${x} ${y} q8 -5 16 0 t16 0`;
+        return (
+          <g key={i}>
+            <path d={d} fill="none" stroke={C.caramel} strokeWidth={3.4} strokeLinecap="round" />
+            <path d={d} fill="none" stroke={INK} strokeWidth={0.7} />
+          </g>
+        );
+      })}
     </>
   ),
   egg: () => (
-    <>
+    <g>
+      <path d={wavyEllipse(CX - 4, RY + 4, 76, 14, 6, 0.1)} fill={C.eggSide} {...stroke} />
+      <path d={wavyEllipse(CX - 4, RY, 76, 14, 6, 0.1)} fill={C.egg} {...stroke} />
       <path
-        d="M14 9 C10 2 40 0 62 2 C80 -1 120 0 146 2 C170 1 174 10 160 12 C120 14 60 14 22 12 C14 12 12 11 14 9 Z"
-        fill={C.egg}
-        {...stroke}
+        d={`M${CX - 14} ${RY} A18 7.5 0 0 0 ${CX + 22} ${RY} L${CX + 22} ${RY - 3} A18 7.5 0 0 1 ${CX - 14} ${RY - 3} Z`}
+        fill="#d99a2a"
+        {...thin}
       />
-      <ellipse cx={92} cy={6} rx={17} ry={5} fill={C.yolk} {...stroke} />
-    </>
+      <ellipse cx={CX + 4} cy={RY - 3} rx={18} ry={7.5} fill={C.yolk} {...thin} />
+      <ellipse cx={CX - 2} cy={RY - 5} rx={5} ry={2} fill="#ffffff" opacity={0.6} />
+    </g>
   ),
   bacon: () => (
-    <>
-      <path d={`${wave(2.5, 2.2, 22, 2, 178)} L178 7 Q90 10 2 7 Z`} fill={C.bacon} {...stroke} />
-      <path d={wave(4.5, 1.8, 22, 10, 170)} fill="none" stroke={C.baconFat} strokeWidth={1.6} />
-    </>
+    <g>
+      <BaconStrip y={RY - 8} from={14} to={170} phase={0} />
+      <BaconStrip y={RY + 2} from={4} to={160} phase={1.8} />
+    </g>
   ),
-  cheddar: () => <Cheese fill={C.cheddar} />,
-  pepperjack: () => <Cheese fill={C.pepperjack} dots={C.accentLight} />,
+  cheddar: () => <CheeseSlice top={C.cheddar} side={C.cheddarSide} />,
+  pepperjack: () => <CheeseSlice top={C.pepperjack} side={C.pepperjackSide} dots={C.accentLight} />,
   provoleta: () => (
-    <>
-      <rect x={6} y={0.5} width={168} height={10} rx={5} fill={C.provoleta} {...stroke} />
+    <Disc rx={76} t={6} top={C.provoleta} side={C.provoletaSide}>
       <path
-        d="M40 2 l10 7 M80 2 l10 7 M120 2 l10 7"
+        d={`M${CX - 40} ${RY - 6} l14 10 M${CX - 8} ${RY - 8} l16 12 M${CX + 26} ${RY - 7} l14 10`}
         stroke={C.grill}
-        strokeWidth={1.6}
+        strokeWidth={2}
         strokeLinecap="round"
       />
-    </>
+    </Disc>
   ),
-  patty: (l) => <Patty h={l.height} fill={C.patty} dark={C.pattyDark} />,
-  pattyThick: (l) => <Patty h={l.height} fill={C.patty} dark={C.pattyDark} />,
-  veggie: (l) => (
-    <>
-      <rect
-        x={6}
-        y={0.5}
-        width={168}
-        height={l.height - 1}
-        rx={l.height / 2.3}
-        fill={C.veggie}
-        {...stroke}
-      />
-      {[24, 46, 70, 96, 120, 146, 36, 84, 132].map((x, i) => (
-        <circle key={x} cx={x} cy={i < 6 ? 7 : 14} r={1.4} fill={C.quinoa} />
+  patty: () => <Patty t={12} />,
+  pattyThick: () => <Patty t={18} />,
+  veggie: () => (
+    <Disc rx={80} t={13} top={C.veggie} side={C.veggieSide}>
+      {[
+        [56, RY - 4],
+        [80, RY + 6],
+        [104, RY - 6],
+        [126, RY + 4],
+        [70, RY - 8],
+        [116, RY + 9],
+        [146, RY - 1],
+        [36, RY + 2],
+      ].map(([x, y]) => (
+        <circle key={x} cx={x} cy={y} r={1.5} fill={C.quinoa} />
       ))}
-    </>
+    </Disc>
   ),
-  chicken: (l) => (
-    <>
-      <path
-        d={`M8 6 Q4 ${l.height / 2} 10 ${l.height - 3} Q50 ${l.height + 1} 90 ${l.height - 1} Q140 ${l.height + 1} 172 ${l.height - 4} Q178 ${l.height / 2} 170 5 Q150 -1 126 3 Q100 -1 76 3 Q44 -1 24 3 Q12 2 8 6 Z`}
-        fill={C.chicken}
-        {...stroke}
-      />
-      {[22, 40, 58, 80, 102, 124, 146, 160, 32, 70, 112, 138].map((x, i) => (
-        <circle key={x} cx={x} cy={i < 8 ? 8 : 16} r={1.3} fill={C.crumb} />
+  chicken: () => (
+    <g>
+      <path d={sidePath(CX, RY, 82, RY, 14)} fill={C.chickenSide} {...stroke} />
+      <path d={wavyEllipse(CX, RY, 82, RY, 9, 0.05)} fill={C.chicken} {...stroke} />
+      {Array.from({ length: 16 }, (_, i) => {
+        const a = (i * 137.5 * Math.PI) / 180;
+        const r = Math.sqrt((i + 0.5) / 16) * 0.85;
+        return (
+          <circle
+            key={i}
+            cx={CX + 78 * r * Math.cos(a)}
+            cy={RY + 13 * r * Math.sin(a)}
+            r={1.4}
+            fill={C.crumb}
+          />
+        );
+      })}
+      {Array.from({ length: 6 }, (_, i) => (
+        <circle key={`s${i}`} cx={20 + i * 28} cy={RY + 21} r={1.2} fill={C.crumb} />
       ))}
-    </>
+    </g>
   ),
 };
+
+// Medallón: disco con canto oscuro y la marca de la plancha arriba.
+function Patty({ t }: { t: number }) {
+  return (
+    <Disc rx={84} t={t} top={C.patty} side={C.pattySide}>
+      <path
+        d={`M44 ${RY - 4} q10 -4 20 0 M80 ${RY + 4} q12 -4 22 0 M118 ${RY - 6} q10 -3 18 0 M60 ${RY + 8} q8 -3 14 0 M100 ${RY - 10} q8 -3 14 0 M130 ${RY + 6} q8 -3 14 0`}
+        fill="none"
+        stroke={C.pattyDark}
+        strokeWidth={2.2}
+        strokeLinecap="round"
+      />
+      <ellipse cx={CX - 30} cy={RY - 6} rx={20} ry={3} fill="#ffffff" opacity={0.12} />
+    </Disc>
+  );
+}
 
 export function LayerArt({ layer }: { layer: Layer }) {
   return <>{ART[layer.kind](layer)}</>;

@@ -150,6 +150,24 @@ Registro textual de los prompts usados durante el desarrollo del TP.
 ## Prompt 48
 > dale y por ahi que la deconstruccion sea un poco mas caotica, tipo que se vea un poco mas de profundidad de cada ingrediente y que no esten tan ordenados, no se si es mucho quilombo eso igual, para lograr ese efecto del milkshake explotado con todos los productos
 
+## Prompt 49
+> pero que igual se entienda la forma de cada producto tipo que el usuario lo pueda visualizar
+
+## Prompt 50
+> dale y fijate tambien que tipo en el display del producto haya poco scroll y que se vea bien tanto la ilustracion con la animacion como las personalizaciones asi mejora la experiencia, que no sea incomodo igualmente
+
+## Prompt 51
+> bueno dale a vos que te falta, asi ya vamos commiteando lo que tenemos, o vas a esperar al agente para checkear la ux/ui en la pagina?
+
+## Prompt 52
+> y fijate si no es un quilombo, que por ahi las ilustraciones de la deconstruccion quedan medio tipo planas, y estaria bueno que tengan tambien tipo profundidad con perspectiva, mas que nada para que los ingredientes tipo el queso o las salsas no parezcan como lineas. igualmente decime si es mucho quilombo porque probablemente habria que rearmar los componentes
+
+## Prompt 53
+> dale commitiemos lo que tenemos, checkeaste todo el tema de los estilos y que se vea todo bien?
+
+## Prompt 54
+> che y fijate que las personalizaciones esten disponibles para todos los productos pero que en el espacio de aclarar que le queres sacar, que solo aparezcan los ingredientes editables de ese producto y no todos
+
 ## Decisiones tomadas por cuestionario
 - Auth: navegar como invitado, login al confirmar el pedido.
 - Tokens: access token en memoria + refresh token en cookie httpOnly con rotación.

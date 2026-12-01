@@ -54,6 +54,23 @@ export const C = {
   garlicMayo: '#f4ecd2',
   bbq: '#7a3b1e',
   house: '#e8823f',
+  // Cantos (lados) de las capas en perspectiva: un tono más oscuro.
+  bunSide: '#c98439',
+  bunCrumb: '#f8dca8',
+  pattySide: '#4a2716',
+  chickenSide: '#b97a2a',
+  veggieSide: '#6c7a37',
+  tomatoSide: '#a8301c',
+  pickleSide: '#7d9638',
+  pickleInner: '#cddf8c',
+  cheddarSide: '#d9962a',
+  pepperjackSide: '#dcc786',
+  provoletaSide: '#cdb57a',
+  lettuceDark: '#5e9a43',
+  arugulaDark: '#3a6e2b',
+  onionSide: '#d9cfd6',
+  baconDark: '#8f3422',
+  eggSide: '#e6dfcf',
 } as const;
 
 export const SAUCE_COLOR = {

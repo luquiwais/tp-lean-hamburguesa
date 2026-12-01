@@ -28,6 +28,7 @@ import { RESPONSIVE_DIALOG } from '@/lib/overlay';
 import { useCloseOverlay } from '@/lib/useCloseOverlay';
 import { useProduct } from '@/features/menu/queries';
 import { useCart, type CartItem } from '@/features/cart/store';
+import { removalApplies } from './removals';
 
 // Ruta /menu/:slug (y /menu/:slug?edit=<línea> para editar un ítem del carrito).
 export function ProductCustomizer() {
@@ -138,6 +139,14 @@ function Customizer({ product, editing, onClose }: CustomizerProps) {
   );
   const issues = validateSelections(product, selections);
   const total = unitPrice(product, selections) * quantity;
+  // "Quitar ingredientes" solo con lo que este producto lleva (ver removals.ts).
+  // Lo ya elegido (al editar un ítem del carrito) se sigue mostrando.
+  const visibleGroups = product.modifierGroups
+    .map((g) => ({
+      ...g,
+      modifiers: g.modifiers.filter((m) => (qty[m.id] ?? 0) > 0 || removalApplies(product, m.name)),
+    }))
+    .filter((g) => g.modifiers.length > 0);
   // Lo elegido, por nombre, para la ilustración (solo cambia al tocar opciones:
   // la cantidad o las notas no vuelven a animar el dibujo).
   const choices = useMemo(
@@ -207,7 +216,7 @@ function Customizer({ product, editing, onClose }: CustomizerProps) {
                 </div>
               </div>
 
-              {product.modifierGroups.map((group) => (
+              {visibleGroups.map((group) => (
                 <GroupField
                   key={group.id}
                   group={group}

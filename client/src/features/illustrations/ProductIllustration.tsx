@@ -180,7 +180,7 @@ function BurgerScene({
   const total = layers.reduce((s, l) => s + l.height, 0);
   // Espacio para la versión explotada: siempre al menos 300, y más si hay
   // muchas capas, para que las etiquetas no se pisen.
-  const available = Math.max(300, total + layers.length * 15);
+  const available = Math.max(300, total + layers.length * 8);
   const height = exploded ? available : stackLayout(layers, 'assembled').height;
   const combo = scene.kind === 'combo';
   const bob = mode === 'hero' ? 'illo-bob' : undefined;

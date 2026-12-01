@@ -208,6 +208,10 @@ export function Fries({
   const sticks = large ? [10, 18, 26, 34, 42, 50, 58, 66, 22, 46] : [14, 22, 30, 38, 46, 54, 62];
   return (
     <g transform={large ? 'translate(-6 -8) scale(1.14)' : undefined}>
+      {/* Interior del cucurucho (borde de atrás de la boca). */}
+      <Part burst={burst} to="rotate(-4deg)">
+        <ellipse cx={43} cy={50} rx={39} ry={7} fill="#7a2412" {...stroke} />
+      </Part>
       {sticks.map((x, i) => {
         const tilt = (i % 3) - 1;
         const top = 8 + ((i * 7) % 14);
@@ -220,22 +224,27 @@ export function Fries({
             to={`translate(${tx}px, ${ty}px) rotate(${tx * 0.9}deg)`}
             delay={i * 35}
           >
-            <rect
-              x={x}
-              y={top}
-              width={7}
-              height={52}
-              rx={1.5}
-              transform={`rotate(${tilt * 6} ${x + 3.5} ${top + 26})`}
-              fill={C.fries}
-              stroke={INK}
-              strokeWidth={1.2}
-            />
+            <g transform={`rotate(${tilt * 6} ${x + 3.5} ${top + 26})`}>
+              <rect
+                x={x}
+                y={top}
+                width={7}
+                height={52}
+                rx={1.5}
+                fill={C.fries}
+                stroke={INK}
+                strokeWidth={1.2}
+              />
+              {/* Cara lateral más dorada: le da volumen al bastón. */}
+              <rect x={x + 4.6} y={top + 1} width={1.8} height={50} fill={C.friesDark} />
+            </g>
           </Part>
         );
       })}
       <Part burst={burst} to="rotate(-4deg)">
-        <path d="M4 50 L82 50 L72 110 L14 110 Z" fill={C.accent} {...stroke} />
+        {/* Cucurucho en perspectiva: boca elíptica y base curva. */}
+        <path d="M4 50 A39 7 0 0 0 82 50 L72 110 Q43 116 14 110 Z" fill={C.accent} {...stroke} />
+        <path d="M8 62 A36 6 0 0 0 79 62" fill="none" stroke="#962e19" strokeWidth={2} />
         <path
           d="M20 66 Q43 74 66 66"
           fill="none"
@@ -308,11 +317,24 @@ export function Rings({ burst = false }: { burst?: boolean }) {
   ];
   return (
     <g>
-      <ellipse cx={50} cy={74} rx={46} ry={6} fill={C.bone} stroke={INK} strokeWidth={1} />
+      {burst ? (
+        <ellipse cx={50} cy={80} rx={40} ry={5} fill={INK} opacity={0.08} />
+      ) : (
+        <ellipse cx={50} cy={74} rx={46} ry={6} fill={C.bone} stroke={INK} strokeWidth={1} />
+      )}
       {rings.map(([cx, cy, to], i) => (
         <Part key={i} burst={burst} to={to} delay={i * 70}>
+          {/* Aro con volumen: canto más tostado debajo de la cara de arriba. */}
+          <ellipse cx={cx} cy={cy + 6} rx={34} ry={13} fill={C.chickenSide} {...stroke} />
           <ellipse cx={cx} cy={cy} rx={34} ry={13} fill={C.friesDark} {...stroke} />
           <ellipse cx={cx} cy={cy - 1} rx={18} ry={5.5} fill={C.bone} {...stroke} />
+          <path
+            d={`M${cx - 18} ${cy - 1} A18 5.5 0 0 1 ${cx + 18} ${cy - 1}`}
+            fill="none"
+            stroke={C.chickenSide}
+            strokeWidth={3}
+            opacity={0.7}
+          />
           {[-22, -8, 8, 22].map((dx) => (
             <circle key={dx} cx={cx + dx} cy={cy + (dx % 3 ? 6 : -6)} r={1.2} fill={C.crumb} />
           ))}

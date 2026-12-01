@@ -140,9 +140,13 @@ describe('stackLayout', () => {
   it('explotada reparte el espacio libre entre capas', () => {
     const layers = burgerLayers(burgerOf(sceneFor({ slug: 'clasica', name: 'x' })));
     const assembled = stackLayout(layers, 'assembled');
-    const exploded = stackLayout(layers, 'exploded', 300);
+    const total = layers.reduce((sum, l) => sum + l.height, 0);
+    const available = total + layers.length * 8;
+    const exploded = stackLayout(layers, 'exploded', available);
     expect(exploded.height).toBeGreaterThan(assembled.height);
-    expect(exploded.height).toBeLessThanOrEqual(300);
+    expect(exploded.height).toBeLessThanOrEqual(available);
+    // Armada: las caras se solapan, queda a la vista solo el grosor de cada capa.
+    expect(assembled.height).toBeLessThan(total / 2);
     expect(exploded.ys[0]).toBe(0);
   });
 });

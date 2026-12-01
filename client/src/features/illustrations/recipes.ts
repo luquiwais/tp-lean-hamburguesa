@@ -267,30 +267,39 @@ export interface Layer {
   sauce?: SauceKind;
 }
 
-export const LAYER_HEIGHT: Record<LayerKind, number> = {
-  bunTop: 46,
-  bunTopGf: 42,
+// Vista 3/4 desde arriba: cada capa es una cara superior elíptica (alto
+// 2 * FACE_RY) más su grosor visible (el canto). El alto total de la capa es
+// 2 * FACE_RY + grosor; el pan de arriba suma el domo.
+export const FACE_RY = 16;
+
+const THICKNESS: Record<LayerKind, number> = {
+  bunTop: 32,
+  bunTopGf: 28,
   sauce: 7,
-  lettuce: 12,
-  arugula: 11,
-  tomato: 10,
-  onion: 8,
-  crispyOnion: 9,
-  caramelizedOnion: 9,
-  pickles: 8,
-  jalapenos: 8,
-  egg: 13,
-  bacon: 9,
-  cheddar: 9,
-  pepperjack: 9,
-  provoleta: 11,
-  patty: 20,
-  pattyThick: 28,
-  chicken: 24,
-  veggie: 22,
-  bunBottom: 22,
-  bunBottomGf: 20,
+  lettuce: 6,
+  arugula: 5,
+  tomato: 5,
+  onion: 3,
+  crispyOnion: 4,
+  caramelizedOnion: 4,
+  pickles: 3,
+  jalapenos: 3,
+  egg: 6,
+  bacon: 6,
+  cheddar: 10,
+  pepperjack: 10,
+  provoleta: 6,
+  patty: 12,
+  pattyThick: 18,
+  chicken: 14,
+  veggie: 13,
+  bunBottom: 16,
+  bunBottomGf: 14,
 };
+
+export const LAYER_HEIGHT = Object.fromEntries(
+  Object.entries(THICKNESS).map(([kind, t]) => [kind, 2 * FACE_RY + t]),
+) as Record<LayerKind, number>;
 
 const SAUCE_LABEL: Record<SauceKind, string> = {
   house: 'Salsa de la casa',
@@ -351,10 +360,12 @@ export function stackLayout(
   available = 0,
 ): { ys: number[]; height: number } {
   const total = layers.reduce((s, l) => s + l.height, 0);
-  let gap = -2;
+  // Armada: cada capa se apoya sobre la cara de la de abajo (se solapan las
+  // elipses y solo queda a la vista el grosor de cada una).
+  let gap = -2 * FACE_RY + 1;
   if (mode === 'exploded') {
     const free = available - total;
-    gap = layers.length > 1 ? Math.min(20, Math.max(3, free / (layers.length - 1))) : 0;
+    gap = layers.length > 1 ? Math.min(16, Math.max(2, free / (layers.length - 1))) : 0;
   }
   const ys: number[] = [];
   let y = 0;
