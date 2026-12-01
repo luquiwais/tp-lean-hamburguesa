@@ -1,6 +1,13 @@
 import { Link } from 'react-router';
 import { DropdownMenu } from 'radix-ui';
-import { ChevronDown, LogOut, Receipt, ShieldCheck, UserRound } from 'lucide-react';
+import {
+  ChevronDown,
+  LayoutDashboard,
+  LogOut,
+  Receipt,
+  ShieldCheck,
+  UserRound,
+} from 'lucide-react';
 import { logout } from './api';
 import { useSession } from './session';
 
@@ -67,6 +74,14 @@ export function UserMenu() {
             )}
           </DropdownMenu.Label>
           <DropdownMenu.Separator className="my-1 h-px bg-line" />
+          {user.role === 'admin' && (
+            <DropdownMenu.Item asChild className={itemClass}>
+              <Link to="/admin">
+                <LayoutDashboard aria-hidden />
+                Panel admin
+              </Link>
+            </DropdownMenu.Item>
+          )}
           <DropdownMenu.Item asChild className={itemClass}>
             <Link to="/pedidos">
               <Receipt aria-hidden />

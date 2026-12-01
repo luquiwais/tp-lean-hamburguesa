@@ -1,0 +1,249 @@
+import { useMemo, useRef, useState } from 'react';
+import { Camera, Check, Loader2 } from 'lucide-react';
+import { cn } from 'cn';
+import { onlyDigits, type AdminProduct } from '@burger/shared';
+import { Switch } from '@/components/Switch';
+import { ProductImage } from '@/components/ProductImage';
+import { BadgePill } from '@/components/BadgePill';
+import { ApiError } from '@/lib/api';
+import { formatARS } from '@/lib/format';
+import {
+  IMAGE_TYPES,
+  MAX_IMAGE_BYTES,
+  useAdminCategories,
+  useAdminProducts,
+  useUpdateProduct,
+  useUploadImage,
+} from './api';
+import { PageSpinner, PageTitle } from './AdminLayout';
+
+// /admin/productos: disponibilidad (agotado), precio e imagen por producto.
+// Cada cambio impacta al instante en el menú público (el back invalida su caché).
+export function ProductsPage() {
+  const products = useAdminProducts();
+  const categories = useAdminCategories();
+  const [query, setQuery] = useState('');
+
+  const groups = useMemo(() => {
+    if (!products.data || !categories.data) return [];
+    const q = query.trim().toLowerCase();
+    return [...categories.data]
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map((c) => ({
+        category: c,
+        items: products.data
+          .filter((p) => p.categoryId === c.id && (!q || p.name.toLowerCase().includes(q)))
+          .sort((a, b) => a.sortOrder - b.sortOrder),
+      }))
+      .filter((g) => g.items.length > 0);
+  }, [products.data, categories.data, query]);
+
+  return (
+    <>
+      <PageTitle title="Productos">
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Buscar producto"
+          aria-label="Buscar producto"
+          className="h-10 w-full max-w-xs rounded-full border border-line bg-white px-4 text-sm outline-none focus-visible:border-brand-600 focus-visible:ring-4 focus-visible:ring-brand-600/15"
+        />
+      </PageTitle>
+      {products.isPending || categories.isPending ? (
+        <PageSpinner />
+      ) : products.isError || categories.isError ? (
+        <p className="py-16 text-center font-semibold">No pudimos cargar los productos.</p>
+      ) : (
+        <div className="flex flex-col gap-6">
+          {groups.map(({ category, items }) => (
+            <section key={category.id} aria-labelledby={`cat-${category.id}`}>
+              <h2
+                id={`cat-${category.id}`}
+                className="mb-2 text-sm font-semibold tracking-widest text-ink-muted uppercase"
+              >
+                {category.name}
+                {!category.isActive && ' (oculta)'}
+              </h2>
+              <ul className="divide-y divide-line overflow-hidden rounded-card bg-white shadow-sm ring-1 ring-line">
+                {items.map((p) => (
+                  <ProductRow key={p.id} product={p} />
+                ))}
+              </ul>
+            </section>
+          ))}
+          {groups.length === 0 && (
+            <p className="py-10 text-center text-ink-muted">Ningún producto coincide.</p>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+function ProductRow({ product }: { product: AdminProduct }) {
+  const update = useUpdateProduct();
+  const [error, setError] = useState<string | null>(null);
+  const onError = (err: unknown) =>
+    setError(err instanceof ApiError ? err.message : 'No se pudo guardar. Probá de nuevo.');
+
+  return (
+    <li
+      className={cn(
+        'flex flex-wrap items-center gap-x-4 gap-y-2 p-3 sm:flex-nowrap sm:p-4',
+        !product.isActive && 'opacity-60',
+      )}
+    >
+      <ImageUpload product={product} onError={setError} />
+      <div className="min-w-0 flex-1">
+        <p className="flex flex-wrap items-center gap-2 font-semibold">
+          {product.name}
+          {product.badges.map((b) => (
+            <BadgePill key={b} badge={b} />
+          ))}
+          {!product.isActive && (
+            <span className="rounded-full bg-bone px-2 py-0.5 text-xs">Dado de baja</span>
+          )}
+        </p>
+        <p className="line-clamp-1 text-sm text-ink-muted">{product.description}</p>
+        {error && (
+          <p role="alert" className="text-sm font-medium text-accent-700">
+            {error}
+          </p>
+        )}
+      </div>
+      <PriceInput
+        product={product}
+        onSave={(basePrice) => {
+          setError(null);
+          update.mutate({ id: product.id, body: { basePrice } }, { onError });
+        }}
+      />
+      <label className="flex shrink-0 cursor-pointer items-center gap-2 text-sm">
+        <span
+          className={cn(
+            'w-16 text-right font-semibold',
+            product.isAvailable ? 'text-brand-700' : 'text-accent-700',
+          )}
+        >
+          {product.isAvailable ? 'Disponible' : 'Agotado'}
+        </span>
+        <Switch
+          checked={product.isAvailable}
+          onCheckedChange={(isAvailable) => {
+            setError(null);
+            update.mutate({ id: product.id, body: { isAvailable } }, { onError });
+          }}
+          label={`${product.name} disponible`}
+        />
+      </label>
+    </li>
+  );
+}
+
+// Precio editable en línea: guarda al salir del campo o con Enter.
+function PriceInput({ product, onSave }: { product: AdminProduct; onSave: (n: number) => void }) {
+  const [value, setValue] = useState(String(product.basePrice));
+  const [saved, setSaved] = useState(false);
+  const [lastProp, setLastProp] = useState(product.basePrice);
+  // Si el precio cambia desde afuera (refetch), se sincroniza el campo.
+  if (lastProp !== product.basePrice) {
+    setLastProp(product.basePrice);
+    setValue(String(product.basePrice));
+  }
+
+  const commit = () => {
+    const n = Number(onlyDigits(value));
+    if (!value || n === product.basePrice || n > 10_000_000) {
+      setValue(String(product.basePrice));
+      return;
+    }
+    onSave(n);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 1500);
+  };
+
+  return (
+    <div className="relative flex shrink-0 items-center">
+      <span className="pointer-events-none absolute left-3 text-sm text-ink-muted">$</span>
+      <input
+        inputMode="numeric"
+        value={value}
+        onChange={(e) => setValue(onlyDigits(e.target.value).slice(0, 8))}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        aria-label={`Precio de ${product.name}`}
+        title={formatARS(product.basePrice)}
+        className="h-10 w-28 rounded-xl border border-line bg-white pr-8 pl-6 text-right text-sm font-semibold tabular-nums outline-none focus-visible:border-brand-600 focus-visible:ring-4 focus-visible:ring-brand-600/15"
+      />
+      {saved && (
+        <Check className="absolute right-2.5 size-4 text-brand-600" aria-label="Precio guardado" />
+      )}
+    </div>
+  );
+}
+
+function ImageUpload({
+  product,
+  onError,
+}: {
+  product: AdminProduct;
+  onError: (msg: string | null) => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const upload = useUploadImage();
+
+  function onFile(file: File | undefined) {
+    if (!file) return;
+    onError(null);
+    // Chequeo rápido para no subir de más; el back valida el contenido real.
+    if (!IMAGE_TYPES.includes(file.type)) return onError('Subí una imagen JPG, PNG o WebP.');
+    if (file.size > MAX_IMAGE_BYTES) return onError('La imagen supera los 2 MB.');
+    upload.mutate(
+      { id: product.id, file },
+      {
+        onError: (err) =>
+          onError(err instanceof ApiError ? err.message : 'No se pudo subir la imagen.'),
+      },
+    );
+  }
+
+  // El input va fuera del botón: su click() no tiene que volver a disparar el del botón.
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => input.current?.click()}
+        disabled={upload.isPending}
+        className="group relative size-14 shrink-0 overflow-hidden rounded-xl ring-1 ring-line focus-visible:outline-2 focus-visible:outline-brand-600"
+        aria-label={`Cambiar la imagen de ${product.name}`}
+      >
+        <ProductImage src={product.imageUrl} />
+        <span
+          className={cn(
+            'absolute inset-0 grid place-items-center bg-ink/55 text-white transition-opacity',
+            upload.isPending
+              ? 'opacity-100'
+              : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100',
+          )}
+        >
+          {upload.isPending ? (
+            <Loader2 className="size-5 animate-spin" aria-hidden />
+          ) : (
+            <Camera className="size-5" aria-hidden />
+          )}
+        </span>
+      </button>
+      <input
+        ref={input}
+        type="file"
+        accept={IMAGE_TYPES.join(',')}
+        className="hidden"
+        onChange={(e) => {
+          onFile(e.target.files?.[0]);
+          e.target.value = '';
+        }}
+      />
+    </>
+  );
+}

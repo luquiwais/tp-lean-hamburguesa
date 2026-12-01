@@ -108,6 +108,21 @@ Registro textual de los prompts usados durante el desarrollo del TP.
 ## Prompt 34
 > bueno dale metele y ya liquidemos lo que falta que tengo que presentarlo hoy, hago el deploy de vercel? [captura: Build and Output Settings] que pongo ahi? y ahi? [captura: Environment Variables]
 
+## Prompt 35
+> banca y de lo de jwt no me pidio nada render
+
+## Prompt 36
+> ya lo deje seteado en render, ya conecto, voy con vercel ahora, si conecto el repo y no toco nada deberia estar no?
+
+## Prompt 37
+> pero en la configuracion para el deploy no me aparece lo de la api
+
+## Prompt 38
+> listo ya esta el render y el vercel deployados, esta es la url de vercel: https://tp-lean-hamburguesa.vercel.app/
+
+## Prompt 39
+> para el admin tenemos una cuenta de prueba armada o pruebo una
+
 ## Decisiones tomadas por cuestionario
 - Auth: navegar como invitado, login al confirmar el pedido.
 - Tokens: access token en memoria + refresh token en cookie httpOnly con rotación.

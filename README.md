@@ -3,6 +3,8 @@
 E-commerce de una hamburguesería (TP): menú, personalización de pedidos, carrito, compra simulada,
 auth JWT y panel admin.
 
+**Demo:** https://tp-lean-hamburguesa.vercel.app (el back en Render gratis se duerme: la primera carga puede tardar ~50 s).
+
 **Stack:** React 19 + TypeScript + Tailwind v4 + shadcn/ui (client) · Node + Express 5 +
 TypeScript en capas (server) · Supabase (Postgres + Storage) · Zod compartido (shared) · Vitest +
 Supertest.
