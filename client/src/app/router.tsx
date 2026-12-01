@@ -9,7 +9,14 @@ import { RequireAuth } from '@/features/auth/RequireAuth';
 import { CheckoutPage } from '@/features/checkout/CheckoutPage';
 import { MyOrdersPage } from '@/features/orders/MyOrdersPage';
 import { OrderPage } from '@/features/orders/OrderPage';
-import { AdminLayout, DashboardPage, OrdersBoard, ProductsPage, SettingsPage } from './lazyAdmin';
+import {
+  AdminLayout,
+  DashboardPage,
+  ModifierGroupsPage,
+  OrdersBoard,
+  ProductsPage,
+  SettingsPage,
+} from './lazyAdmin';
 
 const adminFallback = (
   <div className="grid min-h-dvh place-items-center bg-bone" aria-busy="true">
@@ -68,6 +75,7 @@ export const router = createBrowserRouter([
       { index: true, element: <DashboardPage /> },
       { path: 'pedidos', element: <OrdersBoard /> },
       { path: 'productos', element: <ProductsPage /> },
+      { path: 'opciones', element: <ModifierGroupsPage /> },
       { path: 'local', element: <SettingsPage /> },
     ],
   },

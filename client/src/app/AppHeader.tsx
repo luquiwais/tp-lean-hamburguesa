@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
-import { ArrowLeft, Hamburger } from 'lucide-react';
+import { ArrowLeft, Hamburger, LayoutDashboard } from 'lucide-react';
 import { UserMenu } from '@/features/auth/UserMenu';
+import { useSession } from '@/features/auth/session';
 
 type Props = {
   /** Link "volver" a la izquierda en vez del logo completo (checkout, pedido). */
@@ -8,6 +9,7 @@ type Props = {
 };
 
 export function AppHeader({ back }: Props) {
+  const isAdmin = useSession((s) => s.user?.role === 'admin');
   return (
     <header className="border-b border-line bg-white">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
@@ -27,7 +29,19 @@ export function AppHeader({ back }: Props) {
             Hamburguesería
           </Link>
         )}
-        <UserMenu />
+        <div className="flex items-center gap-2">
+          {/* El admin llega al panel en un toque desde cualquier pantalla de la tienda. */}
+          {isAdmin && (
+            <Link
+              to="/admin"
+              className="inline-flex h-9 items-center gap-2 rounded-full bg-ink px-3 text-sm font-semibold text-white transition-colors hover:bg-ink/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 sm:px-4"
+            >
+              <LayoutDashboard className="size-4" aria-hidden />
+              <span className="max-sm:sr-only">Panel admin</span>
+            </Link>
+          )}
+          <UserMenu />
+        </div>
       </div>
     </header>
   );

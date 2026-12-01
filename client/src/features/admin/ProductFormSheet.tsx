@@ -15,6 +15,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { ApiError } from '@/lib/api';
+import { toast } from '@/lib/toast';
 import { useAdminCategories } from './api';
 import {
   useModifierGroups,
@@ -57,7 +58,17 @@ function ActiveToggle({ product, onDone }: { product: AdminProduct; onDone: () =
         variant="outline"
         className="h-11 rounded-full"
         disabled={setActive.isPending}
-        onClick={() => setActive.mutate({ id: product.id, active: true }, { onSuccess: onDone })}
+        onClick={() =>
+          setActive.mutate(
+            { id: product.id, active: true },
+            {
+              onSuccess: () => {
+                toast(`${product.name} vuelve a estar en el menú`);
+                onDone();
+              },
+            },
+          )
+        }
       >
         Reactivar
       </Button>
@@ -70,7 +81,15 @@ function ActiveToggle({ product, onDone }: { product: AdminProduct; onDone: () =
       disabled={setActive.isPending}
       onClick={() =>
         armed
-          ? setActive.mutate({ id: product.id, active: false }, { onSuccess: onDone })
+          ? setActive.mutate(
+              { id: product.id, active: false },
+              {
+                onSuccess: () => {
+                  toast(`${product.name} dado de baja: ya no aparece en el menú`);
+                  onDone();
+                },
+              },
+            )
           : setArmed(true)
       }
       onBlur={() => setArmed(false)}
@@ -129,7 +148,10 @@ function ProductForm({ product, onDone }: { product: AdminProduct | null; onDone
     save.mutate(
       { id: product?.id ?? null, body },
       {
-        onSuccess: onDone,
+        onSuccess: (saved) => {
+          toast(product ? `Guardaste los cambios de ${saved.name}` : `Creaste ${saved.name}`);
+          onDone();
+        },
         onError: (err) =>
           setErrors({
             form: err instanceof ApiError ? err.message : 'No se pudo guardar. Probá de nuevo.',

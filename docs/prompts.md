@@ -129,6 +129,27 @@ Registro textual de los prompts usados durante el desarrollo del TP.
 ## Prompt 41
 > listo
 
+## Prompt 42
+> lo de editar productos no anda eh, tipo toco el producto y no pasa nada, diria que toda la ui hay que mejorarla, tipo hay cosas que no se entienden, no es tan intuitivo por momentos. hace eso y tambien el 1 y el 2 , si podes hacelos en paralelo y listo
+
+## Prompt 43
+> ya anda bien lo de editar, pero lo que si es que la ux/ui hay que mejorarla
+
+## Prompt 44
+> tambien ponele esto no se si ya lo tocaste pero desde la sesion del admin es tipo re dificil llegar al panel, eso deberia ser muucho mas intuitivo con algun boton o algo asi, y todo el scrolleo del menu se ve medio mal
+
+## Prompt 45
+> y asi me refiero para todo osea que visualmente se vea mejor, no solamente aclaraciones con texto, tiene que ser intuitivo sin leer nada
+
+## Prompt 46
+> fijate el tema de los espaciados tambien, el espacio entre las palabras y los objetos, todo eso cambia mucho toda la ux/ui
+
+## Prompt 47
+> y fijate como va con el tema de las ilustraciones y animaciones
+
+## Prompt 48
+> dale y por ahi que la deconstruccion sea un poco mas caotica, tipo que se vea un poco mas de profundidad de cada ingrediente y que no esten tan ordenados, no se si es mucho quilombo eso igual, para lograr ese efecto del milkshake explotado con todos los productos
+
 ## Decisiones tomadas por cuestionario
 - Auth: navegar como invitado, login al confirmar el pedido.
 - Tokens: access token en memoria + refresh token en cookie httpOnly con rotación.

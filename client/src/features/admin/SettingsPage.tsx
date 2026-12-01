@@ -5,6 +5,7 @@ import { InputField } from '@/components/InputField';
 import { Switch } from '@/components/Switch';
 import { Button } from '@/components/ui/button';
 import { ApiError } from '@/lib/api';
+import { toast } from '@/lib/toast';
 import { useSettings, useUpdateSettings } from './api';
 import { PageSpinner, PageTitle } from './AdminLayout';
 
@@ -86,7 +87,10 @@ function SettingsForm({ settings }: { settings: AdminSettings }) {
       etaMax: max,
     };
     update.mutate(body, {
-      onSuccess: () => setSaved(true),
+      onSuccess: () => {
+        setSaved(true);
+        toast('Guardaste la configuración del local');
+      },
       onError: (err) =>
         setFormError(err instanceof ApiError ? err.message : 'No se pudo guardar. Probá de nuevo.'),
     });
@@ -99,13 +103,26 @@ function SettingsForm({ settings }: { settings: AdminSettings }) {
           title="Local abierto"
           text="Si está cerrado, se puede ver el menú pero no confirmar pedidos."
           checked={settings.isOpen}
-          onChange={(isOpen) => update.mutate({ isOpen })}
+          onChange={(isOpen) =>
+            update.mutate(
+              { isOpen },
+              { onSuccess: () => toast(isOpen ? 'Abriste el local' : 'Cerraste el local') },
+            )
+          }
         />
         <ToggleRow
           title="Auto-avance de pedidos (demo)"
           text="Cada 45 s los pedidos activos avanzan un paso solos. Nunca pisa un cambio manual."
           checked={settings.autoAdvance}
-          onChange={(autoAdvance) => update.mutate({ autoAdvance })}
+          onChange={(autoAdvance) =>
+            update.mutate(
+              { autoAdvance },
+              {
+                onSuccess: () =>
+                  toast(autoAdvance ? 'Auto-avance prendido' : 'Auto-avance apagado'),
+              },
+            )
+          }
         />
       </section>
 

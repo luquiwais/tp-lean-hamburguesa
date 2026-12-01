@@ -1,5 +1,19 @@
 import { useEffect, useState } from 'react';
-import { Bike, Clock, Loader2, Phone, Store, Zap } from 'lucide-react';
+import {
+  BellRing,
+  Bike,
+  Check,
+  ChefHat,
+  ChevronRight,
+  ClipboardCheck,
+  Clock,
+  Loader2,
+  PackageCheck,
+  Phone,
+  Store,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react';
 import { cn } from 'cn';
 import {
   nextStatusesFor,
@@ -28,14 +42,46 @@ import {
   useUpdateSettings,
 } from './api';
 import { PageSpinner, PageTitle } from './AdminLayout';
+import { StoreClosedBanner } from './StoreClosedBanner';
+import { toast } from '@/lib/toast';
 
 type Summary = NonNullable<ReturnType<typeof useActiveOrders>['data']>['items'][number];
 
-const COLUMNS: { title: string; statuses: OrderStatus[] }[] = [
-  { title: 'Nuevos', statuses: ['pending'] },
-  { title: 'Confirmados', statuses: ['confirmed'] },
-  { title: 'En cocina', statuses: ['preparing'] },
-  { title: 'En camino / para retirar', statuses: ['on_the_way', 'ready_for_pickup'] },
+const COLUMNS: {
+  title: string;
+  statuses: OrderStatus[];
+  Icon: LucideIcon;
+  tone: string; // ícono de la columna
+  bg: string; // fondo de la columna
+}[] = [
+  {
+    title: 'Nuevos',
+    statuses: ['pending'],
+    Icon: BellRing,
+    tone: 'bg-accent-600 text-white',
+    bg: 'bg-accent-600/5 ring-accent-600/20',
+  },
+  {
+    title: 'Confirmados',
+    statuses: ['confirmed'],
+    Icon: ClipboardCheck,
+    tone: 'bg-brand-100 text-brand-700',
+    bg: 'bg-white/60 ring-line',
+  },
+  {
+    title: 'En cocina',
+    statuses: ['preparing'],
+    Icon: ChefHat,
+    tone: 'bg-[#fdf3e3] text-[#7a4b0c]',
+    bg: 'bg-white/60 ring-line',
+  },
+  {
+    title: 'Para entregar',
+    statuses: ['on_the_way', 'ready_for_pickup'],
+    Icon: Bike,
+    tone: 'bg-brand-600 text-white',
+    bg: 'bg-white/60 ring-line',
+  },
 ];
 
 // Texto del botón para avanzar a cada estado.
@@ -45,6 +91,14 @@ const ACTION: Partial<Record<OrderStatus, string>> = {
   on_the_way: 'Despachar',
   ready_for_pickup: 'Listo para retirar',
   delivered: 'Entregado',
+};
+
+const ACTION_ICON: Partial<Record<OrderStatus, LucideIcon>> = {
+  confirmed: Check,
+  preparing: ChefHat,
+  on_the_way: Bike,
+  ready_for_pickup: Store,
+  delivered: PackageCheck,
 };
 
 const STOP: OrderStatus[] = ['cancelled', 'rejected'];
@@ -81,9 +135,11 @@ export function OrdersBoard() {
 
   const move = (id: string, status: OrderStatus) => {
     setError(null);
+    const number = data?.items.find((o) => o.id === id)?.orderNumber;
     change.mutate(
       { id, status },
       {
+        onSuccess: () => toast(`Pedido #${number ?? ''}: ${STATUS_LABEL[status].toLowerCase()}`),
         onError: (err) =>
           setError(err instanceof ApiError ? err.message : 'No pudimos actualizar el pedido.'),
       },
@@ -92,6 +148,7 @@ export function OrdersBoard() {
 
   return (
     <>
+      <StoreClosedBanner />
       <PageTitle title="Pedidos">
         <AutoAdvanceToggle />
       </PageTitle>
@@ -122,18 +179,25 @@ export function OrdersBoard() {
               <section
                 key={col.title}
                 aria-label={col.title}
-                className="flex w-72 shrink-0 snap-start flex-col gap-3 rounded-2xl bg-white/60 p-3 ring-1 ring-line lg:w-auto"
+                className={cn(
+                  'flex min-h-48 w-72 shrink-0 snap-start flex-col gap-3 rounded-2xl p-3 ring-1 lg:w-auto',
+                  col.bg,
+                )}
               >
-                <h2 className="flex items-center justify-between px-1 text-sm font-semibold">
-                  {col.title}
-                  <span className="grid min-w-6 place-items-center rounded-full bg-ink px-1.5 text-xs text-white tabular-nums">
+                <h2 className="flex items-center gap-2 px-1 text-sm font-semibold">
+                  <span className={cn('grid size-8 place-items-center rounded-full', col.tone)}>
+                    <col.Icon className="size-4" aria-hidden />
+                  </span>
+                  <span className="flex-1">{col.title}</span>
+                  <span className="grid h-6 min-w-6 place-items-center rounded-full bg-ink px-1.5 text-xs text-white tabular-nums">
                     {orders.length}
                   </span>
                 </h2>
                 {orders.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-line px-3 py-6 text-center text-sm text-ink-muted">
-                    Sin pedidos
-                  </p>
+                  <div className="grid flex-1 place-items-center rounded-xl border-2 border-dashed border-line/80 py-8">
+                    <col.Icon className="size-6 text-line" aria-hidden />
+                    <span className="sr-only">Sin pedidos</span>
+                  </div>
                 ) : (
                   orders.map((o) => (
                     <OrderCard
@@ -175,48 +239,81 @@ function OrderCard({
   const late = minutes >= 30;
   const delivery = order.fulfillment === 'delivery';
 
+  const isNew = order.status === 'pending';
+  const NextIcon = forward ? ACTION_ICON[forward] : undefined;
+
   return (
-    <article className="flex flex-col gap-3 rounded-xl bg-white p-3 shadow-sm ring-1 ring-line motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-left-2">
+    <article
+      className={cn(
+        'group/card relative flex flex-col gap-3 rounded-xl bg-white p-3 shadow-sm ring-1 transition-shadow hover:shadow-md motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-left-2',
+        isNew ? 'ring-2 ring-accent-600/60' : 'ring-line',
+      )}
+    >
+      {/* Pedido nuevo: un pulso para que no pase desapercibido. */}
+      {isNew && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -inset-px rounded-xl ring-2 ring-accent-600/40 motion-safe:animate-pulse"
+        />
+      )}
       <button
         type="button"
         onClick={onOpen}
-        className="flex flex-col gap-1 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
+        aria-label={`Ver el detalle del pedido ${order.orderNumber}`}
+        className="flex items-start gap-3 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
       >
-        <span className="flex items-center justify-between gap-2">
-          <span className="font-display text-lg font-bold">#{order.orderNumber}</span>
-          <span
-            className={cn(
-              'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums',
-              late ? 'bg-accent-600/10 text-accent-700' : 'bg-bone text-ink-muted',
-            )}
-          >
-            <Clock className="size-3" aria-hidden />
-            {formatElapsed(minutes)}
+        <span
+          className={cn(
+            'grid size-11 shrink-0 place-items-center rounded-xl',
+            delivery ? 'bg-brand-50 text-brand-700' : 'bg-[#efeaf8] text-[#5b3fa6]',
+          )}
+          title={delivery ? 'Delivery' : 'Retiro en el local'}
+        >
+          {delivery ? (
+            <Bike className="size-5" aria-hidden />
+          ) : (
+            <Store className="size-5" aria-hidden />
+          )}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="flex items-center justify-between gap-2">
+            <span className="font-display text-xl leading-tight font-bold">
+              #{order.orderNumber}
+            </span>
+            <span
+              className={cn(
+                'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums',
+                late ? 'bg-accent-600 text-white' : 'bg-bone text-ink-muted',
+              )}
+            >
+              <Clock className="size-3" aria-hidden />
+              {formatElapsed(minutes)}
+            </span>
+          </span>
+          <span className="truncate text-sm font-medium">{order.customerName}</span>
+          <span className="text-xs text-ink-muted tabular-nums">
+            {order.itemCount} {order.itemCount === 1 ? 'producto' : 'productos'} ·{' '}
+            {formatARS(order.total)}
           </span>
         </span>
-        <span className="truncate text-sm font-medium">{order.customerName}</span>
-        <span className="flex items-center gap-1.5 text-xs text-ink-muted">
-          {delivery ? (
-            <Bike className="size-3.5" aria-hidden />
-          ) : (
-            <Store className="size-3.5" aria-hidden />
-          )}
-          {delivery ? 'Delivery' : 'Retiro'} · {order.itemCount}{' '}
-          {order.itemCount === 1 ? 'producto' : 'productos'} · {formatARS(order.total)}
-        </span>
-        {order.status === 'ready_for_pickup' && (
-          <span className="text-xs font-semibold text-brand-700">Listo para retirar</span>
-        )}
+        <ChevronRight
+          className="mt-1 size-4 shrink-0 text-ink-muted transition-transform group-hover/card:translate-x-0.5"
+          aria-hidden
+        />
       </button>
       <div className="flex gap-2">
         {forward && (
           <Button
             size="sm"
-            className="h-9 flex-1 rounded-full"
+            className="h-10 flex-1 rounded-full"
             disabled={busy}
             onClick={() => onMove(forward)}
           >
-            {busy && <Loader2 className="size-3.5 animate-spin" aria-hidden />}
+            {busy ? (
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+            ) : (
+              NextIcon && <NextIcon className="size-4" aria-hidden />
+            )}
             {ACTION[forward]}
           </Button>
         )}

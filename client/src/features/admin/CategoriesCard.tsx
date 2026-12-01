@@ -4,6 +4,7 @@ import type { AdminCategory } from '@burger/shared';
 import { Switch } from '@/components/Switch';
 import { Button } from '@/components/ui/button';
 import { ApiError } from '@/lib/api';
+import { toast } from '@/lib/toast';
 import { useAdminCategories } from './api';
 import { useCreateCategory, useUpdateCategory } from './catalogApi';
 
@@ -23,7 +24,10 @@ export function CategoriesCard() {
     create.mutate(
       { name: name.trim(), sortOrder },
       {
-        onSuccess: () => setName(''),
+        onSuccess: (cat) => {
+          setName('');
+          toast(`Creaste la categoría ${cat.name}`);
+        },
         onError: (err) =>
           setError(err instanceof ApiError ? err.message : 'No se pudo crear la categoría.'),
       },

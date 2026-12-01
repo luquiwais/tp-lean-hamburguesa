@@ -5,6 +5,7 @@ import {
   ExternalLink,
   Hamburger,
   LayoutDashboard,
+  ListChecks,
   Loader2,
   Settings,
   UtensilsCrossed,
@@ -19,6 +20,7 @@ const NAV: { to: string; label: string; Icon: LucideIcon; end?: boolean }[] = [
   { to: '/admin', label: 'Resumen', Icon: LayoutDashboard, end: true },
   { to: '/admin/pedidos', label: 'Pedidos', Icon: ClipboardList },
   { to: '/admin/productos', label: 'Productos', Icon: UtensilsCrossed },
+  { to: '/admin/opciones', label: 'Opciones', Icon: ListChecks },
   { to: '/admin/local', label: 'Local', Icon: Settings },
 ];
 
@@ -75,6 +77,14 @@ export function AdminLayout() {
               Panel
             </Link>
             <StoreToggle />
+            {/* En mobile no hay barra lateral: "Ver la tienda" va acá. */}
+            <Link
+              to="/"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold hover:bg-bone lg:hidden"
+            >
+              <ExternalLink className="size-4" aria-hidden />
+              <span className="sr-only">Ver la tienda</span>
+            </Link>
             <UserMenu />
           </div>
           {/* Mobile: secciones como pestañas. */}

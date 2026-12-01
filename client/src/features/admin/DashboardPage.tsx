@@ -8,6 +8,7 @@ import { formatARS } from '@/lib/format';
 import { STATUS_LABEL } from '@/features/orders/status';
 import { useDashboard } from './api';
 import { PageSpinner, PageTitle } from './AdminLayout';
+import { StoreClosedBanner } from './StoreClosedBanner';
 
 // Colores de los gráficos (validados con el script de dataviz): una sola
 // serie en verde; delivery vs retiro, verde + violeta (pasa daltonismo) y
@@ -19,6 +20,7 @@ export function DashboardPage() {
   const { data, isPending, isError, refetch } = useDashboard();
   return (
     <>
+      <StoreClosedBanner />
       <PageTitle title="Resumen">
         <Button asChild className="rounded-full">
           <Link to="/admin/pedidos">

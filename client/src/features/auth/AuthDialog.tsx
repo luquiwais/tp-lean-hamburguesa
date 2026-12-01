@@ -83,7 +83,13 @@ export function AuthDialog() {
       { replace: true },
     );
 
-  const onDone = () => (back ? navigate(back, { replace: true }) : close());
+  // Después de entrar: a donde venía (?volver=); si es admin y no venía de
+  // ningún lado, directo al panel; si no, se cierra el modal.
+  const onDone = () => {
+    if (back) return navigate(back, { replace: true });
+    if (useSession.getState().user?.role === 'admin') return navigate('/admin', { replace: true });
+    close();
+  };
   const copy = COPY[mode];
   const subtitle = back?.startsWith('/checkout')
     ? 'Para confirmar tu pedido. Tu carrito queda guardado.'

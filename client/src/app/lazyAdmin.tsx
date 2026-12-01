@@ -9,3 +9,6 @@ export const DashboardPage = lazy(() => admin().then((m) => ({ default: m.Dashbo
 export const OrdersBoard = lazy(() => admin().then((m) => ({ default: m.OrdersBoard })));
 export const ProductsPage = lazy(() => admin().then((m) => ({ default: m.ProductsPage })));
 export const SettingsPage = lazy(() => admin().then((m) => ({ default: m.SettingsPage })));
+export const ModifierGroupsPage = lazy(() =>
+  admin().then((m) => ({ default: m.ModifierGroupsPage })),
+);

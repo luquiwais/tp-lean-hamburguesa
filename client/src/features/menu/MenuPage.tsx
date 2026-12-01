@@ -38,6 +38,14 @@ export function MenuPage() {
     <div className="min-h-dvh pb-24 md:pb-12">
       <AppHeader />
       <ActiveOrderBanner />
+      {menu.data && !menu.data.store.isOpen && (
+        <div className="bg-accent-700 text-white">
+          <p className="mx-auto max-w-6xl px-4 py-2.5 text-sm sm:px-6">
+            <strong>Estamos cerrados en este momento.</strong> Podés mirar el menú y armar tu
+            pedido; vas a poder confirmarlo cuando abramos.
+          </p>
+        </div>
+      )}
       {content}
       <p className="sr-only" aria-live="polite">
         {count > 0 ? `Tu pedido tiene ${count} ${count === 1 ? 'producto' : 'productos'}` : ''}
@@ -71,19 +79,18 @@ function Menu({ menu }: { menu: MenuResponse }) {
     <>
       <StoreHero store={store} imageUrl={popular[0]?.imageUrl ?? null} />
       <CategoryNav sections={navSections} />
-      <main className="mx-auto max-w-6xl px-4 sm:px-6">
+      <main className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 lg:px-8">
         {popular.length > 0 && (
           <section
             id="mas-pedidos"
             aria-labelledby="mas-pedidos-title"
-            className="scroll-mt-16 pt-8"
+            className="scroll-mt-20 pt-10 sm:pt-12"
           >
-            <h2 id="mas-pedidos-title" className="mb-4 text-2xl font-bold">
-              Más pedidos
-            </h2>
-            <ul className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-5 lg:px-0">
+            <SectionTitle id="mas-pedidos-title" title="Más pedidos" count={popular.length} />
+            {/* Carrusel en todos los tamaños: con pocos productos no deja huecos. */}
+            <ul className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:-mx-8 lg:scroll-px-8 lg:px-8">
               {popular.map((p) => (
-                <li key={p.id} className="w-56 shrink-0 snap-start lg:w-auto">
+                <li key={p.id} className="w-60 shrink-0 snap-start sm:w-64">
                   <ProductCard product={p} stacked />
                 </li>
               ))}
@@ -95,12 +102,10 @@ function Menu({ menu }: { menu: MenuResponse }) {
             key={s.id}
             id={s.id}
             aria-labelledby={`${s.id}-title`}
-            className="scroll-mt-16 pt-10"
+            className="scroll-mt-20 pt-12 sm:pt-14"
           >
-            <h2 id={`${s.id}-title`} className="mb-4 text-2xl font-bold">
-              {s.title}
-            </h2>
-            <ul className="grid gap-3 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
+            <SectionTitle id={`${s.id}-title`} title={s.title} count={s.items.length} />
+            <ul className="grid gap-4 md:grid-cols-2 lg:gap-5 xl:grid-cols-3">
               {s.items.map((p) => (
                 <li key={p.id}>
                   <ProductCard product={p} />
@@ -111,6 +116,19 @@ function Menu({ menu }: { menu: MenuResponse }) {
         ))}
       </main>
     </>
+  );
+}
+
+function SectionTitle({ id, title, count }: { id: string; title: string; count: number }) {
+  return (
+    <div className="mb-5 flex items-baseline gap-3">
+      <h2 id={id} className="text-2xl leading-tight font-bold tracking-tight sm:text-3xl">
+        {title}
+      </h2>
+      <span className="text-sm font-medium text-ink-muted tabular-nums" aria-hidden>
+        {count}
+      </span>
+    </div>
   );
 }
 

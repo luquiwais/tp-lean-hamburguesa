@@ -1,6 +1,13 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { MAX_ITEM_QUANTITY, type Selection } from '@burger/shared';
+import {
+  MAX_ITEM_QUANTITY,
+  type MenuResponse,
+  type ProductDetail,
+  type Selection,
+} from '@burger/shared';
+import { queryClient } from '@/lib/queryClient';
+import { toast } from '@/lib/toast';
 
 // El carrito guarda solo ids y cantidades; nombres y precios se derivan del
 // detalle vigente de cada producto (useCartSummary), así nunca muestra un
@@ -41,11 +48,21 @@ const sameLine = (a: NewItem, b: NewItem) =>
 
 const clampQty = (n: number) => Math.min(Math.max(1, n), MAX_ITEM_QUANTITY);
 
+// Nombre para los avisos, sacado del caché (detalle o menú ya cargados).
+function productName(slug: string): string {
+  const detail = queryClient.getQueryData<ProductDetail>(['product', slug]);
+  if (detail) return detail.name;
+  const menu = queryClient.getQueryData<MenuResponse>(['menu']);
+  return menu?.categories.flatMap((c) => c.products).find((p) => p.slug === slug)?.name ?? '';
+}
+
+const goToCart = () => void import('@/app/router').then((m) => m.router.navigate('/carrito'));
+
 export const useCart = create<CartState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       items: [],
-      add: (item) =>
+      add: (item) => {
         set(({ items }) => {
           const existing = items.find((i) => sameLine(i, item));
           if (!existing) return { items: [...items, { ...item, id: crypto.randomUUID() }] };
@@ -54,14 +71,36 @@ export const useCart = create<CartState>()(
               i === existing ? { ...i, quantity: clampQty(i.quantity + item.quantity) } : i,
             ),
           };
-        }),
+        });
+        const name = productName(item.productSlug);
+        toast(`Agregaste ${item.quantity} × ${name || 'producto'}`, {
+          action: { label: 'Ver pedido', onClick: goToCart },
+        });
+      },
       update: (id, item) =>
         set(({ items }) => ({ items: items.map((i) => (i.id === id ? { ...item, id } : i)) })),
       setQuantity: (id, quantity) =>
         set(({ items }) => ({
           items: items.map((i) => (i.id === id ? { ...i, quantity: clampQty(quantity) } : i)),
         })),
-      remove: (id) => set(({ items }) => ({ items: items.filter((i) => i.id !== id) })),
+      // Eliminar con "Deshacer": vuelve a su mismo lugar en el carrito.
+      remove: (id) => {
+        const items = get().items;
+        const index = items.findIndex((i) => i.id === id);
+        if (index < 0) return;
+        const removed = items[index]!;
+        set({ items: items.filter((i) => i.id !== id) });
+        toast(`Sacaste ${productName(removed.productSlug) || 'el producto'}`, {
+          action: {
+            label: 'Deshacer',
+            onClick: () =>
+              set(({ items: now }) => ({
+                items: [...now.slice(0, index), removed, ...now.slice(index)],
+              })),
+          },
+          duration: 5000,
+        });
+      },
       clear: () => set({ items: [] }),
     }),
     {

@@ -5,3 +5,4 @@ export { DashboardPage } from './DashboardPage';
 export { OrdersBoard } from './OrdersBoard';
 export { ProductsPage } from './ProductsPage';
 export { SettingsPage } from './SettingsPage';
+export { ModifierGroupsPage } from './ModifierGroupsPage';

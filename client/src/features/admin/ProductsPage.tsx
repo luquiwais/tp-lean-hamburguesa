@@ -1,15 +1,16 @@
 import { useMemo, useRef, useState } from 'react';
 import { Camera, Check, Loader2, Pencil, Plus } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { CategoriesCard } from './CategoriesCard';
-import { ProductFormSheet } from './ProductFormSheet';
 import { cn } from 'cn';
 import { onlyDigits, type AdminProduct } from '@burger/shared';
-import { Switch } from '@/components/Switch';
-import { ProductImage } from '@/components/ProductImage';
 import { BadgePill } from '@/components/BadgePill';
+import { ProductImage } from '@/components/ProductImage';
+import { Switch } from '@/components/Switch';
+import { Button } from '@/components/ui/button';
 import { ApiError } from '@/lib/api';
 import { formatARS } from '@/lib/format';
+import { toast, toastError } from '@/lib/toast';
+import { CategoriesCard } from './CategoriesCard';
+import { ProductFormSheet } from './ProductFormSheet';
 import {
   IMAGE_TYPES,
   MAX_IMAGE_BYTES,
@@ -106,51 +107,51 @@ export function ProductsPage() {
   );
 }
 
+const saveError = (err: unknown) =>
+  toastError(err instanceof ApiError ? err.message : 'No se pudo guardar. Probá de nuevo.');
+
 function ProductRow({ product, onEdit }: { product: AdminProduct; onEdit: () => void }) {
   const update = useUpdateProduct();
-  const [error, setError] = useState<string | null>(null);
-  const onError = (err: unknown) =>
-    setError(err instanceof ApiError ? err.message : 'No se pudo guardar. Probá de nuevo.');
 
   return (
     <li
       className={cn(
-        'flex flex-wrap items-center gap-x-4 gap-y-2 p-3 sm:flex-nowrap sm:p-4',
+        'flex flex-wrap items-center gap-x-4 gap-y-2 p-3 transition-colors hover:bg-bone/40 sm:flex-nowrap sm:p-4',
         !product.isActive && 'opacity-60',
       )}
     >
-      <ImageUpload product={product} onError={setError} />
-      <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-center gap-2 font-semibold">
-          <button
-            type="button"
-            onClick={onEdit}
-            className="group inline-flex items-center gap-1.5 rounded text-left hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600"
-          >
-            {product.name}
-            <Pencil className="size-3.5 text-ink-muted group-hover:text-brand-700" aria-hidden />
-            <span className="sr-only">(editar)</span>
-          </button>
+      <ImageUpload product={product} />
+      {/* Toda la zona de texto abre el editor. */}
+      <button
+        type="button"
+        onClick={onEdit}
+        className="min-w-0 flex-1 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
+      >
+        <span className="flex flex-wrap items-center gap-2 font-semibold">
+          {product.name}
           {product.badges.map((b) => (
             <BadgePill key={b} badge={b} />
           ))}
           {!product.isActive && (
-            <span className="rounded-full bg-bone px-2 py-0.5 text-xs">Dado de baja</span>
+            <span className="rounded-full bg-ink px-2 py-0.5 text-xs text-white">Dado de baja</span>
           )}
-        </p>
-        <p className="line-clamp-1 text-sm text-ink-muted">{product.description}</p>
-        {error && (
-          <p role="alert" className="text-sm font-medium text-accent-700">
-            {error}
-          </p>
-        )}
-      </div>
+        </span>
+        <span className="line-clamp-1 text-sm text-ink-muted">
+          {product.description || 'Sin descripción'}
+        </span>
+      </button>
       <PriceInput
         product={product}
-        onSave={(basePrice) => {
-          setError(null);
-          update.mutate({ id: product.id, body: { basePrice } }, { onError });
-        }}
+        onSave={(basePrice) =>
+          update.mutate(
+            { id: product.id, body: { basePrice } },
+            {
+              onSuccess: () =>
+                toast(`${product.name}: precio actualizado a ${formatARS(basePrice)}`),
+              onError: saveError,
+            },
+          )
+        }
       />
       <label className="flex shrink-0 cursor-pointer items-center gap-2 text-sm">
         <span
@@ -163,13 +164,27 @@ function ProductRow({ product, onEdit }: { product: AdminProduct; onEdit: () => 
         </span>
         <Switch
           checked={product.isAvailable}
-          onCheckedChange={(isAvailable) => {
-            setError(null);
-            update.mutate({ id: product.id, body: { isAvailable } }, { onError });
-          }}
+          onCheckedChange={(isAvailable) =>
+            update.mutate(
+              { id: product.id, body: { isAvailable } },
+              {
+                onSuccess: () =>
+                  toast(
+                    isAvailable
+                      ? `${product.name} vuelve a estar disponible`
+                      : `${product.name} figura como agotado en el menú`,
+                  ),
+                onError: saveError,
+              },
+            )
+          }
           label={`${product.name} disponible`}
         />
       </label>
+      <Button variant="outline" size="sm" className="h-9 shrink-0 rounded-full" onClick={onEdit}>
+        <Pencil className="size-3.5" aria-hidden />
+        Editar
+      </Button>
     </li>
   );
 }
@@ -216,27 +231,21 @@ function PriceInput({ product, onSave }: { product: AdminProduct; onSave: (n: nu
   );
 }
 
-function ImageUpload({
-  product,
-  onError,
-}: {
-  product: AdminProduct;
-  onError: (msg: string | null) => void;
-}) {
+function ImageUpload({ product }: { product: AdminProduct }) {
   const input = useRef<HTMLInputElement>(null);
   const upload = useUploadImage();
 
   function onFile(file: File | undefined) {
     if (!file) return;
-    onError(null);
     // Chequeo rápido para no subir de más; el back valida el contenido real.
-    if (!IMAGE_TYPES.includes(file.type)) return onError('Subí una imagen JPG, PNG o WebP.');
-    if (file.size > MAX_IMAGE_BYTES) return onError('La imagen supera los 2 MB.');
+    if (!IMAGE_TYPES.includes(file.type)) return toastError('Subí una imagen JPG, PNG o WebP.');
+    if (file.size > MAX_IMAGE_BYTES) return toastError('La imagen supera los 2 MB.');
     upload.mutate(
       { id: product.id, file },
       {
+        onSuccess: () => toast(`Imagen de ${product.name} actualizada`),
         onError: (err) =>
-          onError(err instanceof ApiError ? err.message : 'No se pudo subir la imagen.'),
+          toastError(err instanceof ApiError ? err.message : 'No se pudo subir la imagen.'),
       },
     );
   }
@@ -266,6 +275,12 @@ function ImageUpload({
             <Camera className="size-5" aria-hidden />
           )}
         </span>
+        {/* Siempre visible: que se note que la foto se puede cambiar. */}
+        {!upload.isPending && (
+          <span className="absolute right-0.5 bottom-0.5 grid size-5 place-items-center rounded-full bg-white text-ink shadow ring-1 ring-line group-hover:opacity-0">
+            <Camera className="size-3" aria-hidden />
+          </span>
+        )}
       </button>
       <input
         ref={input}

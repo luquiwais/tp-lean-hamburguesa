@@ -14,6 +14,7 @@ import { ProductImage } from '@/components/ProductImage';
 import { QuantityStepper } from '@/components/QuantityStepper';
 import { formatARS } from '@/lib/format';
 import { useCloseOverlay } from '@/lib/useCloseOverlay';
+import { useSession } from '@/features/auth/session';
 import { useMenu } from '@/features/menu/queries';
 import { useCart } from './store';
 import { useCartSummary } from './useCartSummary';
@@ -22,6 +23,7 @@ import { useCartSummary } from './useCartSummary';
 export function CartSheet() {
   const close = useCloseOverlay();
   const { lines, count, subtotal, hasInvalid, ready } = useCartSummary();
+  const loggedIn = useSession((s) => s.status === 'authenticated');
   const store = useMenu().data?.store;
   const missing = store ? store.minOrderDelivery - subtotal : 0;
 
@@ -81,11 +83,18 @@ export function CartSheet() {
                 </Button>
               ) : (
                 // Si es invitado, RequireAuth lo manda al login y vuelve al checkout.
-                <Button asChild size="lg" className="h-12 rounded-full text-base">
-                  <Link to="/checkout" replace>
-                    Ir a pagar · {formatARS(subtotal)}
-                  </Link>
-                </Button>
+                <>
+                  <Button asChild size="lg" className="h-12 rounded-full text-base">
+                    <Link to="/checkout" replace>
+                      {loggedIn ? 'Ir a pagar' : 'Ingresá para pagar'} · {formatARS(subtotal)}
+                    </Link>
+                  </Button>
+                  {!loggedIn && (
+                    <p className="text-center text-xs text-ink-muted">
+                      Te pedimos la cuenta recién ahora. Tu carrito queda guardado.
+                    </p>
+                  )}
+                </>
               )}
             </SheetFooter>
           </>
