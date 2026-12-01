@@ -19,9 +19,12 @@ export const orderQuery = (id: string) =>
 export const useOrder = (id: string) =>
   useQuery({
     ...orderQuery(id),
-    // Con la pestaña oculta no se consulta (refetchIntervalInBackground: false);
-    // al volver, refetchOnWindowFocus lo pone al día.
+    // Sigue consultando aunque la pestaña esté en segundo plano (ej. el admin
+    // en otra pestaña) y, al volver, refresca en el acto: staleTime 0 (el
+    // default de 60 s hacía que al volver se viera el estado viejo).
     refetchInterval: (query) => (isActive(query.state.data?.status) ? POLL_MS : false),
+    refetchIntervalInBackground: true,
+    staleTime: 0,
   });
 
 export const myOrdersQuery = {
@@ -35,7 +38,9 @@ export const useMyOrders = (enabled = true) =>
     enabled,
     // Si hay alguno en curso, la lista también se mantiene al día.
     refetchInterval: (query) =>
-      query.state.data?.some((o) => isActive(o.status)) ? POLL_MS * 3 : false,
+      query.state.data?.some((o) => isActive(o.status)) ? POLL_MS : false,
+    refetchIntervalInBackground: true,
+    staleTime: 0,
   });
 
 export function useCancelOrder(id: string) {

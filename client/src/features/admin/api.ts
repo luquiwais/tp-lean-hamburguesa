@@ -43,6 +43,8 @@ export const useActiveOrders = () =>
     queryKey: adminKeys.activeOrders,
     queryFn: () => get('/orders?active=true&pageSize=100', adminOrdersPageSchema),
     refetchInterval: 5_000,
+    refetchIntervalInBackground: true,
+    staleTime: 0,
   });
 
 export const useAdminOrder = (id: string | null) =>
@@ -51,6 +53,8 @@ export const useAdminOrder = (id: string | null) =>
     queryFn: () => get(`/orders/${encodeURIComponent(id!)}`, orderDetailSchema),
     enabled: id !== null,
     refetchInterval: 5_000,
+    refetchIntervalInBackground: true,
+    staleTime: 0,
   });
 
 // Cambio de estado optimista: la card se mueve de columna al instante y

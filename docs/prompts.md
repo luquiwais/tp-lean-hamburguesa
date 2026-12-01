@@ -168,6 +168,12 @@ Registro textual de los prompts usados durante el desarrollo del TP.
 ## Prompt 54
 > che y fijate que las personalizaciones esten disponibles para todos los productos pero que en el espacio de aclarar que le queres sacar, que solo aparezcan los ingredientes editables de ese producto y no todos
 
+## Prompt 55
+> ok esta buenisimo, lo unico que tipo los estilos de ahora de las hamburguesas no me matan, tipo la vision esta perfecto pero la estetica estaba mejor la de las 2d, buscaria un intermedio
+
+## Prompt 56
+> pero mas alla del angulo me referia a los estilos, igual hay algo mas importante y es que se actualize sola la pagina tipo que no tenga que reiniciar para que se actualize el estado de mi pedido y tambien que en la pantalla de admin de estado del pedido , en algunos casos hay textos que quedan desaliniados o fuera de la caja
+
 ## Decisiones tomadas por cuestionario
 - Auth: navegar como invitado, login al confirmar el pedido.
 - Tokens: access token en memoria + refresh token en cookie httpOnly con rotación.

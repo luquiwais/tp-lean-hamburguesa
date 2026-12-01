@@ -172,7 +172,7 @@ export function OrdersBoard() {
           </Button>
         </div>
       ) : (
-        <div className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0">
+        <div className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 2xl:mx-0 2xl:grid 2xl:grid-cols-4 2xl:overflow-visible 2xl:px-0">
           {COLUMNS.map((col) => {
             const orders = data.items.filter((o) => col.statuses.includes(o.status));
             return (
@@ -180,7 +180,7 @@ export function OrdersBoard() {
                 key={col.title}
                 aria-label={col.title}
                 className={cn(
-                  'flex min-h-48 w-72 shrink-0 snap-start flex-col gap-3 rounded-2xl p-3 ring-1 lg:w-auto',
+                  'flex min-h-48 w-72 shrink-0 snap-start flex-col gap-3 rounded-2xl p-3 ring-1 2xl:w-auto',
                   col.bg,
                 )}
               >
@@ -276,13 +276,13 @@ function OrderCard({
           )}
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="flex items-center justify-between gap-2">
+          <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
             <span className="font-display text-xl leading-tight font-bold">
               #{order.orderNumber}
             </span>
             <span
               className={cn(
-                'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums',
+                'inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap tabular-nums',
                 late ? 'bg-accent-600 text-white' : 'bg-bone text-ink-muted',
               )}
             >
@@ -301,11 +301,11 @@ function OrderCard({
           aria-hidden
         />
       </button>
-      <div className="flex gap-2">
+      <div className="flex flex-col gap-1.5">
         {forward && (
           <Button
             size="sm"
-            className="h-10 flex-1 rounded-full"
+            className="h-10 w-full rounded-full"
             disabled={busy}
             onClick={() => onMove(forward)}
           >
@@ -505,12 +505,14 @@ function OrderSheetBody({
           <h3 className="mb-2 font-semibold">Historial</h3>
           <ol className="flex flex-col gap-1.5">
             {order.history.map((h, i) => (
-              <li key={i} className="flex justify-between gap-3">
-                <span>
+              <li key={i} className="flex items-start justify-between gap-3">
+                <span className="min-w-0 break-words">
                   {STATUS_LABEL[h.status]}
                   {h.note && <span className="text-ink-muted"> · {h.note}</span>}
                 </span>
-                <time className="text-ink-muted tabular-nums">{formatTime(h.changedAt)}</time>
+                <time className="shrink-0 text-ink-muted tabular-nums">
+                  {formatTime(h.changedAt)}
+                </time>
               </li>
             ))}
           </ol>

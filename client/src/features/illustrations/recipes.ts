@@ -270,7 +270,7 @@ export interface Layer {
 // Vista 3/4 desde arriba: cada capa es una cara superior elíptica (alto
 // 2 * FACE_RY) más su grosor visible (el canto). El alto total de la capa es
 // 2 * FACE_RY + grosor; el pan de arriba suma el domo.
-export const FACE_RY = 16;
+export const FACE_RY = 9; // intermedio entre perfil 2D y vista 3/4 (16 se veía demasiado desde arriba)
 
 const THICKNESS: Record<LayerKind, number> = {
   bunTop: 32,
