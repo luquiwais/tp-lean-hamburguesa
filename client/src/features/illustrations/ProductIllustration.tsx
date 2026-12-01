@@ -8,12 +8,16 @@ import {
   sceneFor,
   sceneIngredients,
   stackLayout,
+  type BurgerSpec,
   type Choice,
   type IllustratedProduct,
-  type Layer,
   type Scene,
 } from './recipes';
 import { Brownie, Dips, DrinkCup, Fries, Rings, Shake } from './Sides';
+import { BurgerStack as FlatBurgerStack } from './flat/BurgerStack';
+import { BURGER_W as FLAT_BURGER_W } from './flat/LayerArt';
+import { ProductIllustration as FlatProductIllustration } from './flat/ProductIllustration';
+import { burgerLayers as flatBurgerLayers, stackLayout as flatStackLayout } from './flat/recipes';
 
 type Props = {
   product: IllustratedProduct;
@@ -29,7 +33,16 @@ type Props = {
 
 // Ilustración de un producto. Es decorativa (aria-hidden): el nombre, la
 // descripción y las opciones ya están en texto al lado.
-export function ProductIllustration({ product, choices, mode, className }: Props) {
+// Armado (card, hero): el dibujo 2D original (flat/). Desarmado: la versión con volumen.
+export function ProductIllustration(props: Props) {
+  return props.mode === 'exploded' ? (
+    <ExplodedIllustration {...props} />
+  ) : (
+    <FlatProductIllustration {...props} />
+  );
+}
+
+function ExplodedIllustration({ product, choices, mode, className }: Props) {
   const { slug, name, type } = product;
   const base = useMemo(() => sceneFor({ slug, name, type }), [slug, name, type]);
   const scene = useMemo(() => (choices ? applyChoices(base, choices) : base), [base, choices]);
@@ -132,10 +145,12 @@ function SceneSvg({ scene, mode }: { scene: Scene; mode: Props['mode'] }) {
 
 // Referencia de la forma armada en una esquina, para que el despiece se lea
 // como "la misma hamburguesa, desarmada".
-function AssembledThumb({ layers, y }: { layers: Layer[]; y: number }) {
-  const h = stackLayout(layers, 'assembled').height;
+function AssembledThumb({ spec, y }: { spec: BurgerSpec; y: number }) {
+  // Miniatura en el estilo 2D, igual que las cards.
+  const layers = flatBurgerLayers(spec);
+  const h = flatStackLayout(layers, 'assembled').height;
   const scale = Math.min(0.3, 52 / h);
-  const w = BURGER_W * scale;
+  const w = FLAT_BURGER_W * scale;
   return (
     <g
       className="illo-label"
@@ -152,7 +167,7 @@ function AssembledThumb({ layers, y }: { layers: Layer[]; y: number }) {
         stroke="#e4e1d8"
       />
       <g transform={`translate(8 2) scale(${scale})`}>
-        <BurgerStack layers={layers} mode="assembled" />
+        <FlatBurgerStack layers={layers} mode="assembled" />
       </g>
       <text
         x={(w + 16) / 2}
@@ -195,7 +210,7 @@ function BurgerScene({
         }
       >
         {!exploded && <Shadow cx={BURGER_W / 2} cy={height + 4} rx={BURGER_W / 2} />}
-        {exploded && <AssembledThumb layers={layers} y={height - 74} />}
+        {exploded && <AssembledThumb spec={scene.burger} y={height - 74} />}
         <g className={bob}>
           <BurgerStack
             layers={layers}
