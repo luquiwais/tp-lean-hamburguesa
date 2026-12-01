@@ -355,6 +355,7 @@ export const fakeRefreshTokenRepository = {
       token_hash: input.tokenHash,
       expires_at: input.expiresAt.toISOString(),
       revoked_at: null,
+      replaced_by: null,
     };
     db.refreshTokens.set(row.id, row);
     return { ...row };
@@ -363,10 +364,11 @@ export const fakeRefreshTokenRepository = {
     const row = [...db.refreshTokens.values()].find((t) => t.token_hash === tokenHash);
     return row ? { ...row } : null;
   },
-  async revokeIfActive(id: string, _replacedBy: string | null) {
+  async revokeIfActive(id: string, replacedBy: string | null) {
     const row = db.refreshTokens.get(id);
     if (!row || row.revoked_at) return false;
     row.revoked_at = now();
+    row.replaced_by = replacedBy;
     return true;
   },
   async revokeFamily(familyId: string) {

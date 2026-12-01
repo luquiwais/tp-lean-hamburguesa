@@ -5,6 +5,7 @@ import { CartSheet } from '@/features/cart/CartSheet';
 import { AuthDialog } from '@/features/auth/AuthDialog';
 import { RequireAuth } from '@/features/auth/RequireAuth';
 import { CheckoutPage } from '@/features/checkout/CheckoutPage';
+import { MyOrdersPage } from '@/features/orders/MyOrdersPage';
 import { OrderPage } from '@/features/orders/OrderPage';
 
 // El personalizador, el carrito y el login son hijas del menú: se abren
@@ -25,6 +26,14 @@ export const router = createBrowserRouter([
     element: (
       <RequireAuth>
         <CheckoutPage />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: '/pedidos',
+    element: (
+      <RequireAuth>
+        <MyOrdersPage />
       </RequireAuth>
     ),
   },

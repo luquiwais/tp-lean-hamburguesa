@@ -159,7 +159,11 @@ describe('POST /api/auth/refresh (rotacion)', () => {
     const first = refreshCookie(await register())!;
     const second = refreshCookie(await api().post('/api/auth/refresh').set('Cookie', first))!;
 
-    // Alguien reusa el token viejo (posible robo)
+    // Ya paso la ventana de gracia (el token se roto hace 1 minuto)...
+    for (const t of db.refreshTokens.values()) {
+      if (t.replaced_by) t.revoked_at = new Date(Date.now() - 60_000).toISOString();
+    }
+    // ...y alguien reusa el token viejo (posible robo)
     const reuse = await api().post('/api/auth/refresh').set('Cookie', first);
     expect(reuse.status).toBe(401);
 
@@ -167,6 +171,26 @@ describe('POST /api/auth/refresh (rotacion)', () => {
     const after = await api().post('/api/auth/refresh').set('Cookie', second);
     expect(after.status).toBe(401);
     expect([...db.refreshTokens.values()].every((t) => t.revoked_at !== null)).toBe(true);
+  });
+
+  it('ventana de gracia: si se recargo en medio del refresh, el token recien rotado sirve una vez mas', async () => {
+    const first = refreshCookie(await register())!;
+    // El server roto, pero el navegador corto el request y nunca guardo esta cookie
+    await api().post('/api/auth/refresh').set('Cookie', first);
+
+    const retry = await api().post('/api/auth/refresh').set('Cookie', first);
+    expect(retry.status).toBe(200);
+    const third = refreshCookie(retry)!;
+
+    // La sesion sigue viva con el token nuevo
+    const next = await api().post('/api/auth/refresh').set('Cookie', third);
+    expect(next.status).toBe(200);
+  });
+
+  it('un token revocado por logout no entra en la ventana de gracia', async () => {
+    const cookie = refreshCookie(await register())!;
+    await api().post('/api/auth/logout').set('Cookie', cookie);
+    expect((await api().post('/api/auth/refresh').set('Cookie', cookie)).status).toBe(401);
   });
 
   it('una cookie con formato invalido se descarta sin tocar la DB', async () => {

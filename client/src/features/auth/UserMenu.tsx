@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { DropdownMenu } from 'radix-ui';
-import { ChevronDown, LogOut, ShieldCheck, UserRound } from 'lucide-react';
+import { ChevronDown, LogOut, Receipt, ShieldCheck, UserRound } from 'lucide-react';
 import { logout } from './api';
 import { useSession } from './session';
 
@@ -67,6 +67,12 @@ export function UserMenu() {
             )}
           </DropdownMenu.Label>
           <DropdownMenu.Separator className="my-1 h-px bg-line" />
+          <DropdownMenu.Item asChild className={itemClass}>
+            <Link to="/pedidos">
+              <Receipt aria-hidden />
+              Mis pedidos
+            </Link>
+          </DropdownMenu.Item>
           <DropdownMenu.Item className={itemClass} onSelect={() => void logout()}>
             <LogOut aria-hidden />
             Cerrar sesión

@@ -102,6 +102,12 @@ Registro textual de los prompts usados durante el desarrollo del TP.
 ## Prompt 32
 > la movi yo, pero nos falto algo del checkout?
 
+## Prompt 33
+> dale segui
+
+## Prompt 34
+> bueno dale metele y ya liquidemos lo que falta que tengo que presentarlo hoy, hago el deploy de vercel? [captura: Build and Output Settings] que pongo ahi? y ahi? [captura: Environment Variables]
+
 ## Decisiones tomadas por cuestionario
 - Auth: navegar como invitado, login al confirmar el pedido.
 - Tokens: access token en memoria + refresh token en cookie httpOnly con rotación.

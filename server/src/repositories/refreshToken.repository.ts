@@ -7,9 +7,11 @@ export interface RefreshTokenRow {
   token_hash: string;
   expires_at: string;
   revoked_at: string | null;
+  // Token que lo reemplazó al rotar (null si se revocó por logout o por reuso).
+  replaced_by: string | null;
 }
 
-const FIELDS = 'id, user_id, family_id, token_hash, expires_at, revoked_at';
+const FIELDS = 'id, user_id, family_id, token_hash, expires_at, revoked_at, replaced_by';
 
 export const refreshTokenRepository = {
   async create(input: {

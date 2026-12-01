@@ -4,6 +4,7 @@ import type { MenuResponse } from '@burger/shared';
 import { AppHeader } from '@/app/AppHeader';
 import { Button } from '@/components/ui/button';
 import { CartBar } from '@/features/cart/CartBar';
+import { ActiveOrderBanner } from '@/features/orders/ActiveOrderBanner';
 import { useCartSummary } from '@/features/cart/useCartSummary';
 import { CategoryNav } from './CategoryNav';
 import { ProductCard } from './ProductCard';
@@ -36,6 +37,7 @@ export function MenuPage() {
   return (
     <div className="min-h-dvh pb-24 md:pb-12">
       <AppHeader />
+      <ActiveOrderBanner />
       {content}
       <p className="sr-only" aria-live="polite">
         {count > 0 ? `Tu pedido tiene ${count} ${count === 1 ? 'producto' : 'productos'}` : ''}
